@@ -76,11 +76,12 @@
   }
 
   /* ── Persistence ── */
-  // Self-contained default: with no saved choice the app points at the local
-  // YouTube Music backend, so Search/lyrics work with zero setup wherever
-  // backend/server.py is running (connection-refused is instant when it is
-  // not). An explicit '' saved in prefs means the user cleared the field.
-  const YTM_DEFAULT_BACKEND = 'http://127.0.0.1:8787';
+  // Self-contained default: with no saved choice the app points at the
+  // deployed shared backend (backend/edge on Cloudflare Workers), so Search,
+  // synced lyrics and playback work for every user with zero setup. Paste a
+  // local http://127.0.0.1:8787 (backend/server.py) to override; an explicit
+  // '' saved in prefs means the user cleared the field = backend disabled.
+  const YTM_DEFAULT_BACKEND = 'https://sargam-ytmusic-backend.bookforge-sync.workers.dev';
   function loadPrefs() {
     try {
       const p = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');

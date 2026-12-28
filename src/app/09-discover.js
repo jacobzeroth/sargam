@@ -333,7 +333,7 @@
     if (!q) { if (note) note.textContent = 'Type a song, artist or playlist name, then press Search.'; return; }
     const backend = String(state.ytMusicBackend || '').trim();
     if (!backend) {
-      if (note) note.innerHTML = 'No backend URL set. The app defaults to a local backend at <b>http://127.0.0.1:8787</b> — run <b>backend/server.py</b> and search here, or paste a deployed backend URL in the Lyrics panel.';
+      if (note) note.innerHTML = 'No backend URL set — Search needs one. Paste the shared backend URL (see README), a local <b>http://127.0.0.1:8787</b> (run <b>backend/server.py</b>), or any deployed backend URL in the Lyrics panel.';
       const host = $('searchResults');
       if (host) host.innerHTML = '';
       return;

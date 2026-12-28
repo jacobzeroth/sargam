@@ -1130,10 +1130,10 @@ body.focus-mode .stage-body { padding-left: 46px; padding-right: 38px; }
           <span class="switch" aria-hidden="true"></span>
         </label>
         <div class="backend-row">
-          <label class="find-select backend-url"><span>YouTube Music lyrics backend (local by default)</span>
+          <label class="find-select backend-url"><span>YouTube Music lyrics backend (connected by default)</span>
             <input id="txtYtBackend" type="text" placeholder="http://127.0.0.1:8787" spellcheck="false" autocomplete="off" aria-label="YouTube Music lyrics backend URL">
           </label>
-          <p class="hint backend-hint"><svg><use href="#i-info"/></svg> Defaults to a local backend at <b>http://127.0.0.1:8787</b> — run <b>backend/server.py</b> there and Search/lyrics just work, nothing to type. Paste a deployed backend URL to use it anywhere; clear the field to disable. Tried after LRCLIB; if it misses, on-device transcription runs next. Only title/artist/duration are sent — no audio.</p>
+          <p class="hint backend-hint"><svg><use href="#i-info"/></svg> Connected to the shared Sargam backend by default — Search, synced lyrics and playback work with nothing to set up. To use your own local backend instead, run <b>backend/server.py</b> and paste <b>http://127.0.0.1:8787</b> here; clear the field to disable. Tried after LRCLIB; if it misses, on-device transcription runs next. Only title/artist/duration are sent — no audio.</p>
         </div>
         <p class="hint"><svg><use href="#i-info"/></svg> Plain lines are auto-timed to the beat grid. Timestamped LRC/SRT lines keep exact timings; Enhanced LRC <b>&lt;mm:ss.xx&gt;</b> word tags are kept exactly, other lines get syllable-weighted word timing inside each line. Transcribed lyrics carry Whisper's own word timestamps. Click any lyric line in the player to seek.</p>
         <details class="meta-details" id="metaDetails">
@@ -11110,11 +11110,12 @@ body.focus-mode .stage-body { padding-left: 46px; padding-right: 38px; }
   }
 
   /* ── Persistence ── */
-  // Self-contained default: with no saved choice the app points at the local
-  // YouTube Music backend, so Search/lyrics work with zero setup wherever
-  // backend/server.py is running (connection-refused is instant when it is
-  // not). An explicit '' saved in prefs means the user cleared the field.
-  const YTM_DEFAULT_BACKEND = 'http://127.0.0.1:8787';
+  // Self-contained default: with no saved choice the app points at the
+  // deployed shared backend (backend/edge on Cloudflare Workers), so Search,
+  // synced lyrics and playback work for every user with zero setup. Paste a
+  // local http://127.0.0.1:8787 (backend/server.py) to override; an explicit
+  // '' saved in prefs means the user cleared the field = backend disabled.
+  const YTM_DEFAULT_BACKEND = 'https://sargam-ytmusic-backend.bookforge-sync.workers.dev';
   function loadPrefs() {
     try {
       const p = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
@@ -15531,7 +15532,7 @@ body.focus-mode .stage-body { padding-left: 46px; padding-right: 38px; }
     if (!q) { if (note) note.textContent = 'Type a song, artist or playlist name, then press Search.'; return; }
     const backend = String(state.ytMusicBackend || '').trim();
     if (!backend) {
-      if (note) note.innerHTML = 'No backend URL set. The app defaults to a local backend at <b>http://127.0.0.1:8787</b> — run <b>backend/server.py</b> and search here, or paste a deployed backend URL in the Lyrics panel.';
+      if (note) note.innerHTML = 'No backend URL set — Search needs one. Paste the shared backend URL (see README), a local <b>http://127.0.0.1:8787</b> (run <b>backend/server.py</b>), or any deployed backend URL in the Lyrics panel.';
       const host = $('searchResults');
       if (host) host.innerHTML = '';
       return;

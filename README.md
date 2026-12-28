@@ -6,7 +6,7 @@ A self-contained lyric-video studio that runs entirely in the browser. Open `ind
 
 Sargam can **automatically find synced lyrics** from LRCLIB when a song arrives without any, and then **light up every word as it is sung** — both in the player UI and in the rendered video.
 
-- **How it works**: on import, Sargam first reads any lyrics embedded in the file's metadata (ID3 USLT/SYLT, MP4 `©lyr`, FLAC VORBIS_COMMENT). If none are found and `autoFindLyrics` is on (default), it searches LRCLIB (`https://lrclib.net/api/search`) using the track title/artist. The best match (by title/artist/duration score) is fetched, and if found, the lyrics replace the empty state with word-level timing data. If a local YouTube Music backend URL is configured, it is tried next (see "Optional: YouTube Music lyrics backend" below), before on-device transcription.
+- **How it works**: on import, Sargam first reads any lyrics embedded in the file's metadata (ID3 USLT/SYLT, MP4 `©lyr`, FLAC VORBIS_COMMENT). If none are found and `autoFindLyrics` is on (default), it searches LRCLIB (`https://lrclib.net/api/search`) using the track title/artist. The best match (by title/artist/duration score) is fetched, and if found, the lyrics replace the empty state with word-level timing data. The shared YouTube Music backend (connected by default — see "YouTube Music backend" below) is tried next, before on-device transcription.
 - **Accuracy**: the word timings come from LRCLIB's `syncedLyrics` field, parsed with enhanced `<mm:ss.xx>` tag support. When Enhanced-LRC `<mm:ss.xx>` tags are present in user-edited lyrics, those are kept exact (`wordsExact = true`); otherwise word slots are estimated from syllable weight + punctuation pauses inside each line's window.
 - **Download filenames**: tag-less downloads like `YTSave.to_Shorts_Media_<id>_Aeroplane-PaalDabba-ThinkIndie_008_vbr.mp3` are cleaned to title `Aeroplane` / artist `Paal Dabba` before lookup (ID3 tags still win when present), so LRCLIB actually finds the song instead of searching the junk filename.
 - **Clips/excerpts**: a duration mismatch is a heavy score penalty, not a rejection — an exact title+artist match for a Shorts clip of a full song still applies (closer-duration candidates win when present), and lyric lines starting past the clip's actual end are dropped rather than piled onto the last half-second.
@@ -24,7 +24,7 @@ node -e "const LF = require('./src/lyrics-finder'); console.log('LRCLIB_BASE:', 
 
 The Library sidebar has three views — **Tracks**, **Search**, **Playlists**:
 
-- **Search** (connects to the YouTube Music backend below automatically — local by default): search songs or playlists, play a song instantly (streamed through the backend's `/audio` proxy so analysis + the lyric film work on it), like it, or add it to a playlist. Opening a playlist result loads its tracks with Play-all / per-track play.
+- **Search** (connected to the shared YouTube Music backend by default): search songs or playlists, play a song instantly (streamed through the backend's `/audio` proxy so analysis + the lyric film work on it), like it, or add it to a playlist. Opening a playlist result loads its tracks with Play-all / per-track play.
 - **Playlists**: create/delete your own playlists (persisted in `localStorage`), add the currently playing song or search results, remove items, and play in order via a play queue (Next/Prev/shuffle/repeat follow the queue). **Liked Songs** (♥ on any track card or search row) and **Recently Played** are built-in special playlists.
 - Streamed tracks start playing immediately while tempo/key/mood analysis and the lyrics lookup run in the background.
 
@@ -54,9 +54,16 @@ If a song arrives **without embedded lyrics, without an .lrc/.srt file, and LRCL
 - **Typed failures, no fake success**: cancelled · model-download offline · browser unsupported · undecodable audio · silent file · no singing heard. Each shows a specific message and leaves your existing lyrics/editor untouched.
 - Transcription is chunked with progress + cancellation between chunks, and it never touches the live playback graph.
 
-## Optional: YouTube Music lyrics backend
+## YouTube Music backend (shared by default, local optional)
 
-Sargam can also ask **YouTube Music** for lyrics (including its timed/synced lines), search and streaming playback via a small Python backend in `backend/`. It is **zero-config by default**: on first run the app points at a local backend (`http://127.0.0.1:8787`) with nothing to type — whenever that backend isn't running the lookup simply misses instantly and the chain stays embedded → LRCLIB → Whisper. With a backend reachable, the chain becomes embedded → LRCLIB → **YouTube Music backend** → Whisper. Only title/artist/duration are sent for lyrics — never audio; the `/audio` proxy streams song audio back only when you press Play on a search result.
+Sargam asks **YouTube Music** for lyrics (including timed/synced lines), search and streaming playback through a small backend with the same HTTP contract in two implementations:
+
+- **Edge (shipped default, deployed)**: `backend/edge/handler.js` — framework-free JS against the Innertube JSON API, running on Cloudflare Workers (`backend/worker/`) at **https://sargam-ytmusic-backend.bookforge-sync.workers.dev**. The app connects to it on first run with **nothing to configure** — every online user gets Search/lyrics/playback out of the box. The same file also runs as a Supabase Edge Function via the wrapper in `supabase/functions/sargam/`.
+- **Python (local / self-host)**: `backend/server.py` (stdlib + `ytmusicapi` + `yt-dlp`) for running your own instance. Two ways to use it: paste its URL into the backend field, or open the app with `?backend=<url>` in the link (connects + persists). The Python original resolves audio via yt-dlp; the edge version uses Innertube player clients that return direct audio URLs.
+
+With a backend reachable the lyrics chain becomes embedded → LRCLIB → **YouTube Music backend** → Whisper; clear the backend field to disable it entirely. Only title/artist/duration are sent for lyrics — never audio; `/audio` streams song audio back only when you press Play on a search result. Endpoints: `GET /health`, `GET /lyrics?title=&artist=&album=&duration=` → `{status, sync, lyrics, title, artist, videoId, duration, score}`, `GET /search`, `GET /playlist`, `GET /audio?videoId=` (Range-aware). Scoring mirrors the LRCLIB finder (exact title+artist wins; duration is a heavy penalty, not a reject, so Shorts clips of full songs still match; past-the-end lines are trimmed on apply).
+
+Run the Python one locally if you prefer it:
 
 ```powershell
 cd sargam
@@ -64,18 +71,19 @@ python -m pip install -r backend/requirements.txt
 python backend/server.py            # http://127.0.0.1:8787  (SARGAM_YTM_PORT to change)
 ```
 
-No pasting needed for the local case: the backend URL field (Lyrics panel) is pre-filled with `http://127.0.0.1:8787`. Paste a deployed backend's URL there to use it anywhere, or clear the field to disable the backend entirely. Endpoints: `GET /health`, `GET /lyrics?title=&artist=&album=&duration=` → `{status, sync, lyrics, title, artist, videoId, duration, score}`. Scoring mirrors the LRCLIB finder (exact title+artist wins; duration is a heavy penalty, not a reject, so Shorts clips of full songs still match; past-the-end lines are trimmed on apply).
+Then paste `http://127.0.0.1:8787` into **Lyrics panel → YouTube Music lyrics backend** (or open `?backend=http://127.0.0.1:8787`).
 
-Notes: YouTube Music has no official public API — this uses the community `ytmusicapi` client (the same endpoints the web player uses), so it may break when YouTube changes them, and it is meant for personal/local use. Verify anytime with `python backend/smoke_test.py --live`.
+Edge notes: YouTube intermittently throttles datacenter egress IPs (403/404 windows, worst on `/search`), so the edge handler retries across clients, falls back to scraping the `/search` page's embedded JSON when the search API refuses, and caches search/lyrics/audio answers per isolate. If a Play press lands in a throttle window it can fail once — pressing Play again usually succeeds. YouTube Music has no official public API, so this may break when YouTube changes its endpoints. Verify the Python backend anytime with `python backend/smoke_test.py --live`.
 
 ## Use online
 
 - **App (static)**: live via GitHub Pages at <https://jacobzeroth.github.io/sargam/> (served from `index.html` on `main`). After changing the app: `node build.mjs`, commit `index.html`, push — Pages redeploys automatically.
-- **Lyrics backend (Python)**: GitHub Pages can't run Python, so deploy `backend/` to any Python host (it binds `0.0.0.0:$PORT` automatically when `PORT` is set):
+- **Backend (already deployed)**: the shared edge backend runs at <https://sargam-ytmusic-backend.bookforge-sync.workers.dev> and is the app's built-in default, so online users need no setup at all. Redeploy/update it anytime with `cd backend/worker && wrangler deploy` (needs a logged-in Cloudflare account; free plan is enough). The identical handler also deploys to Supabase Edge Functions (`supabase functions deploy sargam`) if you prefer that host.
+- **Backend (Python alternative)**: deploy `backend/` to any Python host (it binds `0.0.0.0:$PORT` automatically when `PORT` is set):
   - **Render (Blueprint)**: New + → Blueprint → pick this repo → Apply (uses `render.yaml`, free plan; it sleeps when idle, so the first call after a pause can take ~30–60 s to wake).
   - **Railway / Fly / VPS**: root directory `backend/` (includes a `Dockerfile`), start command `python server.py`.
-  Then share the app link with the backend baked in — `https://jacobzeroth.github.io/sargam/?backend=https://sargam-ytmusic.onrender.com` — and every visitor who opens it is connected with zero setup (the URL persists in their browser; they can override or clear it in the Lyrics panel). On your own machine the local `http://127.0.0.1:8787` default keeps working with nothing to type.
-  Note: a public backend URL lets anyone who knows it fetch lyrics (no audio, no keys — low risk), so keep the URL unlisted, or put the host behind its own auth if you share it widely.
+  Then either paste its URL into the app's backend field or share `https://jacobzeroth.github.io/sargam/?backend=<your-backend-url>` — whoever opens that link is connected with zero setup (persisted in their browser; overridable/clearable in the Lyrics panel).
+  Note: a public backend URL lets anyone who knows it fetch lyrics/search/audio streams (no keys — low risk), so keep the URL unlisted, or put the host behind its own auth if you share it widely.
 
 ## Quick start
 
@@ -165,7 +173,8 @@ Browser regression scenarios live in `tools/` and drive a headless Chrome over C
 sargam/
   index.html            # built single-file app (also at ..\sargam.html)
   build.mjs             # single-file build script
-  backend/              # optional YouTube Music lyrics backend (python backend/server.py)
+  backend/              # YouTube Music backend: edge/handler.js (shipped, Cloudflare Worker + Supabase wrapper), worker/, python server.py (local/self-host)
+  supabase/functions/   # Supabase Edge Function wrapper for the shared edge handler
   src/
     index.template.html
     styles*.css
@@ -175,7 +184,7 @@ sargam/
     demo-tracks.js      # 5 original demo songs + lyrics
     word-timing.js      # word tokenisation + exact/estimated per-word karaoke timings
     lyrics-finder.js    # embedded-lyrics extraction + LRCLIB lookup
-    ytmusic-finder.js   # client for the optional local YouTube Music lyrics backend
+    ytmusic-finder.js   # client for the YouTube Music backend (shared edge default / local python)
     audio-transcribe.js # on-device Whisper transcription (Transformers.js, lazy CDN load)
     demo-synth.js       # in-browser audio synthesis for the demos
     film-renderer.js    # canvas lyric-film renderer + camera keyframes
