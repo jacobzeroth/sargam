@@ -377,6 +377,10 @@ class YtMusicService:
             self._audio_cache[video_id] = (url, now + 1500)
         return url
 
+    def evict_audio(self, video_id):
+        with self._audio_lock:
+            self._audio_cache.pop(video_id, None)
+
     def _fetch_lyrics(self, yt, cand, score):
         video_id = cand.get("videoId")
         watch = yt.get_watch_playlist(video_id)
@@ -438,6 +442,9 @@ def _make_handler(service):
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            # Chrome Private Network Access: lets the HTTPS GitHub Pages app
+            # fetch this loopback backend from a public (secure) origin.
+            self.send_header("Access-Control-Allow-Private-Network", "true")
             self.end_headers()
             self.wfile.write(body)
 
@@ -447,6 +454,7 @@ def _make_handler(service):
             self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
             self.send_header("Access-Control-Max-Age", "86400")
+            self.send_header("Access-Control-Allow-Private-Network", "true")
             self.end_headers()
 
         def _proxy_audio(self, video_id):
@@ -459,31 +467,64 @@ def _make_handler(service):
             except Exception as exc:
                 self._send_json({"status": "error", "error": "%s: %s" % (type(exc).__name__, exc)}, code=502)
                 return
-            headers = {
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
-            }
-            range_hdr = self.headers.get("Range")
-            if range_hdr:
-                headers["Range"] = range_hdr
-            req = urllib.request.Request(url, headers=headers)
+            ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+            client_range = self.headers.get("Range")
+
+            def _fetch(u, rng):
+                h = {"User-Agent": ua}
+                if rng:
+                    h["Range"] = rng
+                return urllib.request.urlopen(urllib.request.Request(u, headers=h), timeout=60)
+
+            up = None
+            last_exc = None
             try:
-                up = urllib.request.urlopen(req, timeout=60)
+                up = _fetch(url, client_range)
             except urllib.error.HTTPError as exc:
-                self._send_json({"status": "error", "error": "upstream HTTP %s" % exc.code}, code=502)
-                return
-            except Exception as exc:
-                self._send_json({"status": "error", "error": "%s: %s" % (type(exc).__name__, exc)}, code=502)
+                last_exc = exc
+                if exc.code == 403:
+                    # Some googlevideo URLs refuse an unbounded GET (403) yet
+                    # serve ranges fine. Retry once with a freshly resolved
+                    # URL + explicit open-ended Range; the 206 is translated
+                    # back to a plain 200 below when the client asked for
+                    # the whole file.
+                    try:
+                        service.evict_audio(video_id)
+                        url = service.resolve_audio_url(video_id)
+                        up = _fetch(url, client_range or "bytes=0-")
+                    except Exception as exc2:  # noqa: BLE001
+                        last_exc = exc2
+            except Exception as exc:  # noqa: BLE001
+                last_exc = exc
+            if up is None:
+                if isinstance(last_exc, urllib.error.HTTPError):
+                    self._send_json({"status": "error", "error": "upstream HTTP %s" % last_exc.code}, code=502)
+                else:
+                    self._send_json({"status": "error", "error": "%s: %s" % (type(last_exc).__name__, last_exc)}, code=502)
                 return
             with up:
-                self.send_response(up.status)
-                for h in ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Last-Modified"):
-                    v = up.headers.get(h)
-                    if v:
-                        self.send_header(h, v)
+                if not client_range and up.status == 206:
+                    cr = up.headers.get("Content-Range") or ""
+                    total = cr.rsplit("/", 1)[-1] if "/" in cr else ""
+                    self.send_response(200)
+                    for h in ("Content-Type", "ETag", "Last-Modified"):
+                        v = up.headers.get(h)
+                        if v:
+                            self.send_header(h, v)
+                    if total.isdigit():
+                        self.send_header("Content-Length", total)
+                    self.send_header("Accept-Ranges", "bytes")
+                else:
+                    self.send_response(up.status)
+                    for h in ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Last-Modified"):
+                        v = up.headers.get(h)
+                        if v:
+                            self.send_header(h, v)
                 self.send_header("Access-Control-Allow-Origin", "*")
                 self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
                 self.send_header("Access-Control-Allow-Headers", "Content-Type, Range")
                 self.send_header("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges")
+                self.send_header("Access-Control-Allow-Private-Network", "true")
                 self.end_headers()
                 try:
                     while True:
