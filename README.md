@@ -24,7 +24,7 @@ node -e "const LF = require('./src/lyrics-finder'); console.log('LRCLIB_BASE:', 
 
 The Library sidebar has three views — **Tracks**, **Search**, **Playlists**:
 
-- **Search** (needs the YouTube Music backend below): search songs or playlists, play a song instantly (streamed through the backend's `/audio` proxy so analysis + the lyric film work on it), like it, or add it to a playlist. Opening a playlist result loads its tracks with Play-all / per-track play.
+- **Search** (connects to the YouTube Music backend below automatically — local by default): search songs or playlists, play a song instantly (streamed through the backend's `/audio` proxy so analysis + the lyric film work on it), like it, or add it to a playlist. Opening a playlist result loads its tracks with Play-all / per-track play.
 - **Playlists**: create/delete your own playlists (persisted in `localStorage`), add the currently playing song or search results, remove items, and play in order via a play queue (Next/Prev/shuffle/repeat follow the queue). **Liked Songs** (♥ on any track card or search row) and **Recently Played** are built-in special playlists.
 - Streamed tracks start playing immediately while tempo/key/mood analysis and the lyrics lookup run in the background.
 
@@ -56,7 +56,7 @@ If a song arrives **without embedded lyrics, without an .lrc/.srt file, and LRCL
 
 ## Optional: YouTube Music lyrics backend
 
-Sargam can also ask **YouTube Music** for lyrics (including its timed/synced lines) via a small local Python backend in `backend/`. It is **opt-in**: leave the URL blank and the chain stays embedded → LRCLIB → Whisper. With a URL set, the chain becomes embedded → LRCLIB → **YouTube Music backend** → Whisper. Only title/artist/duration are sent — never audio — and the backend itself only fetches lyric text (no audio streaming).
+Sargam can also ask **YouTube Music** for lyrics (including its timed/synced lines), search and streaming playback via a small Python backend in `backend/`. It is **zero-config by default**: on first run the app points at a local backend (`http://127.0.0.1:8787`) with nothing to type — whenever that backend isn't running the lookup simply misses instantly and the chain stays embedded → LRCLIB → Whisper. With a backend reachable, the chain becomes embedded → LRCLIB → **YouTube Music backend** → Whisper. Only title/artist/duration are sent for lyrics — never audio; the `/audio` proxy streams song audio back only when you press Play on a search result.
 
 ```powershell
 cd sargam
@@ -64,7 +64,7 @@ python -m pip install -r backend/requirements.txt
 python backend/server.py            # http://127.0.0.1:8787  (SARGAM_YTM_PORT to change)
 ```
 
-Then paste the URL into **Lyrics panel → YouTube Music lyrics backend** in Sargam. Endpoints: `GET /health`, `GET /lyrics?title=&artist=&album=&duration=` → `{status, sync, lyrics, title, artist, videoId, duration, score}`. Scoring mirrors the LRCLIB finder (exact title+artist wins; duration is a heavy penalty, not a reject, so Shorts clips of full songs still match; past-the-end lines are trimmed on apply).
+No pasting needed for the local case: the backend URL field (Lyrics panel) is pre-filled with `http://127.0.0.1:8787`. Paste a deployed backend's URL there to use it anywhere, or clear the field to disable the backend entirely. Endpoints: `GET /health`, `GET /lyrics?title=&artist=&album=&duration=` → `{status, sync, lyrics, title, artist, videoId, duration, score}`. Scoring mirrors the LRCLIB finder (exact title+artist wins; duration is a heavy penalty, not a reject, so Shorts clips of full songs still match; past-the-end lines are trimmed on apply).
 
 Notes: YouTube Music has no official public API — this uses the community `ytmusicapi` client (the same endpoints the web player uses), so it may break when YouTube changes them, and it is meant for personal/local use. Verify anytime with `python backend/smoke_test.py --live`.
 
@@ -74,7 +74,7 @@ Notes: YouTube Music has no official public API — this uses the community `ytm
 - **Lyrics backend (Python)**: GitHub Pages can't run Python, so deploy `backend/` to any Python host (it binds `0.0.0.0:$PORT` automatically when `PORT` is set):
   - **Render (Blueprint)**: New + → Blueprint → pick this repo → Apply (uses `render.yaml`, free plan; it sleeps when idle, so the first call after a pause can take ~30–60 s to wake).
   - **Railway / Fly / VPS**: root directory `backend/` (includes a `Dockerfile`), start command `python server.py`.
-  Then paste the deployed URL (e.g. `https://sargam-ytmusic.onrender.com`) into Sargam's Lyrics panel backend field. When running the app on your own machine, a local backend at `http://127.0.0.1:8787` still works too.
+  Then share the app link with the backend baked in — `https://jacobzeroth.github.io/sargam/?backend=https://sargam-ytmusic.onrender.com` — and every visitor who opens it is connected with zero setup (the URL persists in their browser; they can override or clear it in the Lyrics panel). On your own machine the local `http://127.0.0.1:8787` default keeps working with nothing to type.
   Note: a public backend URL lets anyone who knows it fetch lyrics (no audio, no keys — low risk), so keep the URL unlisted, or put the host behind its own auth if you share it widely.
 
 ## Quick start

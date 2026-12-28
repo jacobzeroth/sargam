@@ -76,6 +76,11 @@
   }
 
   /* ── Persistence ── */
+  // Self-contained default: with no saved choice the app points at the local
+  // YouTube Music backend, so Search/lyrics work with zero setup wherever
+  // backend/server.py is running (connection-refused is instant when it is
+  // not). An explicit '' saved in prefs means the user cleared the field.
+  const YTM_DEFAULT_BACKEND = 'http://127.0.0.1:8787';
   function loadPrefs() {
     try {
       const p = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
@@ -90,8 +95,15 @@
         if (p.transcribeDevice === 'auto' || p.transcribeDevice === 'webgpu' || p.transcribeDevice === 'wasm') state.transcribeDevice = p.transcribeDevice;
         if (typeof p.transcribeLang === 'string' && ['', 'ta', 'en', 'hi', 'ur', 'pnb', 'pa', 'mr', 'bn', 'te', 'kn', 'ml', 'gu', 'sd', 'ps', 'ar', 'ne', 'si'].indexOf(p.transcribeLang) >= 0) state.transcribeLang = p.transcribeLang;
         if (typeof p.ytMusicBackend === 'string' && /^https?:\/\//i.test(p.ytMusicBackend.trim())) state.ytMusicBackend = p.ytMusicBackend.trim().replace(/\/+$/, '');
+        if (!Object.prototype.hasOwnProperty.call(p, 'ytMusicBackend')) state.ytMusicBackend = YTM_DEFAULT_BACKEND;
         if (p.filter === 'all' || p.filter === 'demos' || p.filter === 'uploads') state.filter = p.filter;
       }
+    } catch (e) { /* ignore */ }
+    // Shared-link override: ?backend=https://… connects whoever opens the
+    // link (e.g. a deployed backend) with no setup; persisted like a typed URL.
+    try {
+      const q = new URLSearchParams(location.search).get('backend');
+      if (q && /^https?:\/\//i.test(q.trim())) state.ytMusicBackend = q.trim().replace(/\/+$/, '');
     } catch (e) { /* ignore */ }
   }
   function savePrefs() {

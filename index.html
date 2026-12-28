@@ -1130,10 +1130,10 @@ body.focus-mode .stage-body { padding-left: 46px; padding-right: 38px; }
           <span class="switch" aria-hidden="true"></span>
         </label>
         <div class="backend-row">
-          <label class="find-select backend-url"><span>YouTube Music lyrics backend (optional)</span>
+          <label class="find-select backend-url"><span>YouTube Music lyrics backend (local by default)</span>
             <input id="txtYtBackend" type="text" placeholder="http://127.0.0.1:8787" spellcheck="false" autocomplete="off" aria-label="YouTube Music lyrics backend URL">
           </label>
-          <p class="hint backend-hint"><svg><use href="#i-info"/></svg> Run <b>backend/server.py</b> locally (see README) and paste its URL here. Leave blank to disable. Tried after LRCLIB; if it misses, on-device transcription runs next. Only title/artist/duration are sent — no audio.</p>
+          <p class="hint backend-hint"><svg><use href="#i-info"/></svg> Defaults to a local backend at <b>http://127.0.0.1:8787</b> — run <b>backend/server.py</b> there and Search/lyrics just work, nothing to type. Paste a deployed backend URL to use it anywhere; clear the field to disable. Tried after LRCLIB; if it misses, on-device transcription runs next. Only title/artist/duration are sent — no audio.</p>
         </div>
         <p class="hint"><svg><use href="#i-info"/></svg> Plain lines are auto-timed to the beat grid. Timestamped LRC/SRT lines keep exact timings; Enhanced LRC <b>&lt;mm:ss.xx&gt;</b> word tags are kept exactly, other lines get syllable-weighted word timing inside each line. Transcribed lyrics carry Whisper's own word timestamps. Click any lyric line in the player to seek.</p>
         <details class="meta-details" id="metaDetails">
@@ -11110,6 +11110,11 @@ body.focus-mode .stage-body { padding-left: 46px; padding-right: 38px; }
   }
 
   /* ── Persistence ── */
+  // Self-contained default: with no saved choice the app points at the local
+  // YouTube Music backend, so Search/lyrics work with zero setup wherever
+  // backend/server.py is running (connection-refused is instant when it is
+  // not). An explicit '' saved in prefs means the user cleared the field.
+  const YTM_DEFAULT_BACKEND = 'http://127.0.0.1:8787';
   function loadPrefs() {
     try {
       const p = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
@@ -11124,8 +11129,15 @@ body.focus-mode .stage-body { padding-left: 46px; padding-right: 38px; }
         if (p.transcribeDevice === 'auto' || p.transcribeDevice === 'webgpu' || p.transcribeDevice === 'wasm') state.transcribeDevice = p.transcribeDevice;
         if (typeof p.transcribeLang === 'string' && ['', 'ta', 'en', 'hi', 'ur', 'pnb', 'pa', 'mr', 'bn', 'te', 'kn', 'ml', 'gu', 'sd', 'ps', 'ar', 'ne', 'si'].indexOf(p.transcribeLang) >= 0) state.transcribeLang = p.transcribeLang;
         if (typeof p.ytMusicBackend === 'string' && /^https?:\/\//i.test(p.ytMusicBackend.trim())) state.ytMusicBackend = p.ytMusicBackend.trim().replace(/\/+$/, '');
+        if (!Object.prototype.hasOwnProperty.call(p, 'ytMusicBackend')) state.ytMusicBackend = YTM_DEFAULT_BACKEND;
         if (p.filter === 'all' || p.filter === 'demos' || p.filter === 'uploads') state.filter = p.filter;
       }
+    } catch (e) { /* ignore */ }
+    // Shared-link override: ?backend=https://… connects whoever opens the
+    // link (e.g. a deployed backend) with no setup; persisted like a typed URL.
+    try {
+      const q = new URLSearchParams(location.search).get('backend');
+      if (q && /^https?:\/\//i.test(q.trim())) state.ytMusicBackend = q.trim().replace(/\/+$/, '');
     } catch (e) { /* ignore */ }
   }
   function savePrefs() {
@@ -15519,7 +15531,7 @@ body.focus-mode .stage-body { padding-left: 46px; padding-right: 38px; }
     if (!q) { if (note) note.textContent = 'Type a song, artist or playlist name, then press Search.'; return; }
     const backend = String(state.ytMusicBackend || '').trim();
     if (!backend) {
-      if (note) note.innerHTML = 'Set the <b>YouTube Music lyrics backend</b> URL in the Lyrics panel first (run <b>backend/server.py</b>), then search here.';
+      if (note) note.innerHTML = 'No backend URL set. The app defaults to a local backend at <b>http://127.0.0.1:8787</b> — run <b>backend/server.py</b> and search here, or paste a deployed backend URL in the Lyrics panel.';
       const host = $('searchResults');
       if (host) host.innerHTML = '';
       return;
