@@ -23,7 +23,8 @@ the same endpoints the web player uses, so it may break when YouTube
 changes them. For personal/local use.
 
 Run:  pip install -r backend/requirements.txt && python backend/server.py
-Port: 8787 (override with SARGAM_YTM_PORT), bound to 127.0.0.1 by default.
+Port: 8787 (override with PORT or SARGAM_YTM_PORT), bound to 127.0.0.1 locally
+and to 0.0.0.0 when PORT is set (hosting platforms). See README "Use online".
 """
 
 import json
@@ -318,8 +319,11 @@ def main():
             "ytmusicapi is not available (%s). Install it with:\n  pip install -r backend/requirements.txt\n" % exc
         )
         return 1
-    host = os.environ.get("SARGAM_YTM_HOST", "127.0.0.1")
-    port = int(os.environ.get("SARGAM_YTM_PORT", "8787"))
+    # Platforms (Render/Railway/Fly) inject PORT and expect a 0.0.0.0 bind;
+    # locally we default to loopback:8787.
+    port_env = os.environ.get("PORT") or os.environ.get("SARGAM_YTM_PORT")
+    port = int(port_env) if port_env else 8787
+    host = os.environ.get("SARGAM_YTM_HOST") or ("0.0.0.0" if os.environ.get("PORT") else "127.0.0.1")
     server = ThreadingHTTPServer((host, port), _make_handler(service))
     print("Sargam YouTube Music lyrics backend on http://%s:%d  (Ctrl+C to stop)" % (host, port), flush=True)
     print("Set this URL in Sargam's Lyrics panel:  http://%s:%d" % (host, port), flush=True)

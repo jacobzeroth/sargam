@@ -58,6 +58,15 @@ Then paste the URL into **Lyrics panel → YouTube Music lyrics backend** in Sar
 
 Notes: YouTube Music has no official public API — this uses the community `ytmusicapi` client (the same endpoints the web player uses), so it may break when YouTube changes them, and it is meant for personal/local use. Verify anytime with `python backend/smoke_test.py --live`.
 
+## Use online
+
+- **App (static)**: live via GitHub Pages at <https://jacobzeroth.github.io/sargam/> (served from `index.html` on `main`). After changing the app: `node build.mjs`, commit `index.html`, push — Pages redeploys automatically.
+- **Lyrics backend (Python)**: GitHub Pages can't run Python, so deploy `backend/` to any Python host (it binds `0.0.0.0:$PORT` automatically when `PORT` is set):
+  - **Render (Blueprint)**: New + → Blueprint → pick this repo → Apply (uses `render.yaml`, free plan; it sleeps when idle, so the first call after a pause can take ~30–60 s to wake).
+  - **Railway / Fly / VPS**: root directory `backend/` (includes a `Dockerfile`), start command `python server.py`.
+  Then paste the deployed URL (e.g. `https://sargam-ytmusic.onrender.com`) into Sargam's Lyrics panel backend field. When running the app on your own machine, a local backend at `http://127.0.0.1:8787` still works too.
+  Note: a public backend URL lets anyone who knows it fetch lyrics (no audio, no keys — low risk), so keep the URL unlisted, or put the host behind its own auth if you share it widely.
+
 ## Quick start
 
 1. Double-click **`index.html`** (Chrome or Edge recommended for video export).

@@ -1,0 +1,16 @@
+# Render Blueprint for the optional Sargam YouTube Music lyrics backend.
+# In Render: New + -> Blueprint -> pick the sargam repo -> Apply.
+# (Free plan sleeps after inactivity; the first lyrics call after idle may
+# take ~30-60s while it wakes — the app shows "Searching YouTube Music".)
+services:
+  - type: web
+    name: sargam-ytmusic
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /health
+    envVars:
+      - key: SARGAM_YTM_HOST
+        value: 0.0.0.0
