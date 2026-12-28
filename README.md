@@ -6,7 +6,7 @@ A self-contained lyric-video studio that runs entirely in the browser. Open `ind
 
 Sargam can **automatically find synced lyrics** from LRCLIB when a song arrives without any, and then **light up every word as it is sung** — both in the player UI and in the rendered video.
 
-- **How it works**: on import, Sargam first reads any lyrics embedded in the file's metadata (ID3 USLT/SYLT, MP4 `©lyr`, FLAC VORBIS_COMMENT). If none are found and `autoFindLyrics` is on (default), it searches LRCLIB (`https://lrclib.net/api/search`) using the track title/artist. The best match (by title/artist/duration score) is fetched, and if found, the lyrics replace the empty state with word-level timing data.
+- **How it works**: on import, Sargam first reads any lyrics embedded in the file's metadata (ID3 USLT/SYLT, MP4 `©lyr`, FLAC VORBIS_COMMENT). If none are found and `autoFindLyrics` is on (default), it searches LRCLIB (`https://lrclib.net/api/search`) using the track title/artist. The best match (by title/artist/duration score) is fetched, and if found, the lyrics replace the empty state with word-level timing data. If a local YouTube Music backend URL is configured, it is tried next (see "Optional: YouTube Music lyrics backend" below), before on-device transcription.
 - **Accuracy**: the word timings come from LRCLIB's `syncedLyrics` field, parsed with enhanced `<mm:ss.xx>` tag support. When Enhanced-LRC `<mm:ss.xx>` tags are present in user-edited lyrics, those are kept exact (`wordsExact = true`); otherwise word slots are estimated from syllable weight + punctuation pauses inside each line's window.
 - **Download filenames**: tag-less downloads like `YTSave.to_Shorts_Media_<id>_Aeroplane-PaalDabba-ThinkIndie_008_vbr.mp3` are cleaned to title `Aeroplane` / artist `Paal Dabba` before lookup (ID3 tags still win when present), so LRCLIB actually finds the song instead of searching the junk filename.
 - **Clips/excerpts**: a duration mismatch is a heavy score penalty, not a rejection — an exact title+artist match for a Shorts clip of a full song still applies (closer-duration candidates win when present), and lyric lines starting past the clip's actual end are dropped rather than piled onto the last half-second.
@@ -43,6 +43,20 @@ If a song arrives **without embedded lyrics, without an .lrc/.srt file, and LRCL
 - **Word mapping is guarded**: stored `line.words` must map 1:1 onto `line.text` (`wordsMatchLine`) before either the player or the film renderer highlights word-by-word — exactly like Enhanced-LRC files. `[BLANK_AUDIO]`/music markers and punctuation-only artefacts are dropped; multi-token chunks are split proportionally; overlapping word ends are clamped to the next word's start.
 - **Typed failures, no fake success**: cancelled · model-download offline · browser unsupported · undecodable audio · silent file · no singing heard. Each shows a specific message and leaves your existing lyrics/editor untouched.
 - Transcription is chunked with progress + cancellation between chunks, and it never touches the live playback graph.
+
+## Optional: YouTube Music lyrics backend
+
+Sargam can also ask **YouTube Music** for lyrics (including its timed/synced lines) via a small local Python backend in `backend/`. It is **opt-in**: leave the URL blank and the chain stays embedded → LRCLIB → Whisper. With a URL set, the chain becomes embedded → LRCLIB → **YouTube Music backend** → Whisper. Only title/artist/duration are sent — never audio — and the backend itself only fetches lyric text (no audio streaming).
+
+```powershell
+cd sargam
+python -m pip install -r backend/requirements.txt
+python backend/server.py            # http://127.0.0.1:8787  (SARGAM_YTM_PORT to change)
+```
+
+Then paste the URL into **Lyrics panel → YouTube Music lyrics backend** in Sargam. Endpoints: `GET /health`, `GET /lyrics?title=&artist=&album=&duration=` → `{status, sync, lyrics, title, artist, videoId, duration, score}`. Scoring mirrors the LRCLIB finder (exact title+artist wins; duration is a heavy penalty, not a reject, so Shorts clips of full songs still match; past-the-end lines are trimmed on apply).
+
+Notes: YouTube Music has no official public API — this uses the community `ytmusicapi` client (the same endpoints the web player uses), so it may break when YouTube changes them, and it is meant for personal/local use. Verify anytime with `python backend/smoke_test.py --live`.
 
 ## Quick start
 
@@ -108,6 +122,8 @@ node tests/language.test.js        # script detection, romanization, counts, mix
 node tests/lyrics-finder.test.js   # LRCLIB search, embedded extraction, pickBest, scoreCandidate (23 checks)
 node tests/word-timing.test.js     # word tokenisation, estimated + exact (Enhanced LRC) word timings (26 checks)
 node tests/audio-transcribe.test.js # language hints, 30s chunk cores + boundary jitter, Whisper chunk -> Enhanced LRC round-trip (30 checks)
+node tests/ytmusic-finder.test.js  # YT Music backend client: URL building, response mapping, mock-fetch flows (8 checks)
+node tools/scenario-ytmusic.js     # headless-Chrome: reference song gets synced YT Music lyrics via local backend (6 checks)
 node tools/scenario-transcribe.js  # headless-Chrome end-to-end: real Whisper transcription (incl. >30s multi-chunk), cancel, no-stall auto language (16 checks)
 node tools/probe-song.js <song>    # diagnostic: import timeline + audio structure for a real song file
 ```
@@ -129,6 +145,7 @@ Browser regression scenarios live in `tools/` and drive a headless Chrome over C
 sargam/
   index.html            # built single-file app (also at ..\sargam.html)
   build.mjs             # single-file build script
+  backend/              # optional YouTube Music lyrics backend (python backend/server.py)
   src/
     index.template.html
     styles*.css
@@ -138,6 +155,7 @@ sargam/
     demo-tracks.js      # 5 original demo songs + lyrics
     word-timing.js      # word tokenisation + exact/estimated per-word karaoke timings
     lyrics-finder.js    # embedded-lyrics extraction + LRCLIB lookup
+    ytmusic-finder.js   # client for the optional local YouTube Music lyrics backend
     audio-transcribe.js # on-device Whisper transcription (Transformers.js, lazy CDN load)
     demo-synth.js       # in-browser audio synthesis for the demos
     film-renderer.js    # canvas lyric-film renderer + camera keyframes

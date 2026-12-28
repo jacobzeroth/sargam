@@ -294,6 +294,12 @@
           <input type="checkbox" id="chkAutoTranscribe" checked>
           <span class="switch" aria-hidden="true"></span>
         </label>
+        <div class="backend-row">
+          <label class="find-select backend-url"><span>YouTube Music lyrics backend (optional)</span>
+            <input id="txtYtBackend" type="text" placeholder="http://127.0.0.1:8787" spellcheck="false" autocomplete="off" aria-label="YouTube Music lyrics backend URL">
+          </label>
+          <p class="hint backend-hint"><svg><use href="#i-info"/></svg> Run <b>backend/server.py</b> locally (see README) and paste its URL here. Leave blank to disable. Tried after LRCLIB; if it misses, on-device transcription runs next. Only title/artist/duration are sent — no audio.</p>
+        </div>
         <p class="hint"><svg><use href="#i-info"/></svg> Plain lines are auto-timed to the beat grid. Timestamped LRC/SRT lines keep exact timings; Enhanced LRC <b>&lt;mm:ss.xx&gt;</b> word tags are kept exactly, other lines get syllable-weighted word timing inside each line. Transcribed lyrics carry Whisper's own word timestamps. Click any lyric line in the player to seek.</p>
         <details class="meta-details" id="metaDetails">
           <summary><span><svg><use href="#i-file"/></svg> Track details</span><svg class="chev"><use href="#i-chevron"/></svg></summary>

@@ -9,6 +9,7 @@
   const WT = window.SargamWords || {};
   const LF = window.SargamLyricsFinder || {};
   const TR = window.SargamTranscribe || {};
+  const YTM = window.SargamYtMusic || {};
   const AU = window.SargamAudio || {};
   const SY = window.SargamSynth || {};
   const FM = window.SargamFilm || {};
@@ -28,7 +29,7 @@
     showTranslation: true, editorDirty: false, loading: false, loadingToken: 0, tab: 'analyze',
     exporting: false, run: null, lastStampAt: 0, paletteCat: 'All', paletteQuery: '',
     autoFindLyrics: true, finding: null,
-    autoTranscribe: true, transcribing: null, transcribeModel: 'base', transcribeDevice: 'auto', transcribeLang: '',
+    autoTranscribe: true, transcribing: null, transcribeModel: 'base', transcribeDevice: 'auto', transcribeLang: '', ytMusicBackend: '',
     audioFrame: { spectrum: new Float32Array(64), bass: 0, mid: 0, high: 0, energy: 0.35 },
     exp: { aspect: '16:9', quality: '1080p', fps: 30, length: 'full', translate: true },
     renderResult: null, modal: null, drawers: { library: false, inspector: false },
@@ -88,6 +89,7 @@
         if (p.transcribeModel === 'tiny' || p.transcribeModel === 'base') state.transcribeModel = p.transcribeModel;
         if (p.transcribeDevice === 'auto' || p.transcribeDevice === 'webgpu' || p.transcribeDevice === 'wasm') state.transcribeDevice = p.transcribeDevice;
         if (typeof p.transcribeLang === 'string' && ['', 'ta', 'en', 'hi', 'ur', 'pnb', 'pa', 'mr', 'bn', 'te', 'kn', 'ml', 'gu', 'sd', 'ps', 'ar', 'ne', 'si'].indexOf(p.transcribeLang) >= 0) state.transcribeLang = p.transcribeLang;
+        if (typeof p.ytMusicBackend === 'string' && /^https?:\/\//i.test(p.ytMusicBackend.trim())) state.ytMusicBackend = p.ytMusicBackend.trim().replace(/\/+$/, '');
         if (p.filter === 'all' || p.filter === 'demos' || p.filter === 'uploads') state.filter = p.filter;
       }
     } catch (e) { /* ignore */ }
@@ -99,7 +101,7 @@
         muted: state.muted, showTranslation: state.showTranslation, filter: state.filter,
         autoFindLyrics: state.autoFindLyrics, autoTranscribe: state.autoTranscribe,
         transcribeModel: state.transcribeModel, transcribeDevice: state.transcribeDevice,
-        transcribeLang: state.transcribeLang
+        transcribeLang: state.transcribeLang, ytMusicBackend: state.ytMusicBackend
       }));
     } catch (e) { /* ignore */ }
   }
@@ -322,6 +324,7 @@
   global.SargamApp.WT = WT;
   global.SargamApp.LF = LF;
   global.SargamApp.TR = TR;
+  global.SargamApp.YTM = YTM;
   global.SargamApp.audioEl = audioEl;
   global.SargamApp.inheritSections = inheritSections;
   global.SargamApp.detectTrackLang = detectTrackLang;

@@ -12,6 +12,7 @@
   const WT = SargamApp.WT || global.SargamWords || {};
   const LF = SargamApp.LF || global.SargamLyricsFinder || {};
   const TR = SargamApp.TR || global.SargamTranscribe || {};
+  const YTM = SargamApp.YTM || global.SargamYtMusic || {};
   const AU = SargamApp.AU;
   const SY = SargamApp.SY;
   const FM = SargamApp.FM;
@@ -519,6 +520,7 @@
     if (s.source === 'mp4-lyr') return 'Embedded MP4 lyrics';
     if (s.source === 'flac-lyrics') return 'Embedded FLAC lyrics';
     if (s.source === 'transcribed') return 'Transcribed on-device' + (s.model ? ' · ' + s.model : '') + (s.langLabel ? ' · ' + s.langLabel : (s.lang ? ' · ' + String(s.lang).toUpperCase() : ''));
+    if (s.source === 'ytmusic') return 'YouTube Music' + (s.sync === 'synced' ? ' · synced timestamps' : ' · auto-timed');
     if (s.source === 'file') return 'Lyrics file' + (s.name ? ' · ' + s.name : '');
     if (s.source === 'editor') return 'Edited lyrics';
     return '';
@@ -527,9 +529,11 @@
     const note = $('findLyricsNote'), btn = $('btnFindLyrics'), emptyBtn = $('btnEmptyFind'), chk = $('chkAutoFind');
     const tBtn = $('btnTranscribe'), tEmptyBtn = $('btnEmptyTranscribe'), tChk = $('chkAutoTranscribe');
     const langSel = $('selTranscribeLang'), modelSel = $('selTranscribeModel');
+    const ytInput = $('txtYtBackend');
     if (chk) chk.checked = !!state.autoFindLyrics;
     if (tChk) tChk.checked = !!state.autoTranscribe;
     if (modelSel && document.activeElement !== modelSel && state.transcribeModel) modelSel.value = state.transcribeModel;
+    if (ytInput && document.activeElement !== ytInput) ytInput.value = state.ytMusicBackend || '';
     const t = activeTrack();
     const busy = !!(state.finding && t && state.finding.trackId === t.id);
     const trBusy = !!(state.transcribing && t && state.transcribing.trackId === t.id);
@@ -565,7 +569,10 @@
       return;
     }
     if (busy) {
-      note.innerHTML = `<b>Searching LRCLIB</b> for “${esc(t.title || 'this song')}”…`;
+      const stage = state.finding && state.finding.stage;
+      note.innerHTML = stage === 'ytmusic'
+        ? `<b>Searching YouTube Music</b> for “${esc(t.title || 'this song')}”…`
+        : `<b>Searching LRCLIB</b> for “${esc(t.title || 'this song')}”…`;
       note.className = 'find-note is-busy';
       return;
     }
@@ -626,7 +633,7 @@
     const clearFinding = () => {
       if (state.finding && state.finding.trackId === track.id && state.finding.token === token) state.finding = null;
     };
-    state.finding = { trackId: track.id, token: token, auto: auto };
+    state.finding = { trackId: track.id, token: token, auto: auto, stage: 'lrclib' };
     if (track.id === state.activeId) renderFindStatus();
     let res;
     try {
@@ -664,6 +671,43 @@
       }
       res = { status: 'error', error: 'The lyrics that came back could not be read' };
     }
+    // Optional local YouTube Music lyrics backend: tried after LRCLIB misses,
+    // before the caller falls through to on-device transcription.
+    const backendUrl = String(state.ytMusicBackend || '').trim();
+    if (!(res && res.status === 'needs-info') && backendUrl && YTM && YTM.findOnline) {
+      if (state.finding && state.finding.trackId === track.id) state.finding.stage = 'ytmusic';
+      if (track.id === state.activeId) renderFindStatus();
+      let yres = null;
+      try { yres = await YTM.findOnline(track, { baseUrl: backendUrl, timeoutMs: 15000 }); }
+      catch (e) { yres = { status: 'error', error: (e && e.message) || 'YouTube Music lookup failed' }; }
+      if (track._findToken !== token) return Object.assign({ trackId: track.id, superseded: true }, yres || {});
+      if (yres && yres.status === 'found' && yres.lyrics) {
+        if (state.exporting) {
+          clearFinding();
+          if (track.id === state.activeId) renderFindStatus();
+          return { trackId: track.id, status: 'exporting' };
+        }
+        if (!hadLyricsAtStart && !opts.force && track.lines && track.lines.length > 0) {
+          clearFinding();
+          if (track.id === state.activeId) renderFindStatus();
+          return { trackId: track.id, status: 'kept-existing' };
+        }
+        const ymeta = {
+          source: 'ytmusic', sync: yres.sync, videoId: yres.meta && yres.meta.videoId,
+          foundTitle: yres.meta && yres.meta.trackName, foundArtist: yres.meta && yres.meta.artistName
+        };
+        let applied = false;
+        try { applied = applyFoundLyrics(track, yres.lyrics, ymeta); } catch (e) { applied = false; }
+        if (applied) {
+          clearFinding();
+          renderFindStatus();
+          drawThumbForTrack(track);
+          const how = yres.sync === 'synced' ? 'synced timestamps' : 'timed by Sargam';
+          toast(`<b>Lyrics found</b> for “${esc(track.title)}” on YouTube Music — ${how}. Every word lights up as it is sung.`, 'sparkles');
+          return Object.assign({ trackId: track.id, status: 'found', lines: track.lines.length }, yres);
+        }
+      }
+    }
     clearFinding();
     if (track.id === state.activeId) renderFindStatus();
     if (res && res.status === 'needs-info') {
@@ -677,7 +721,10 @@
       return { trackId: track.id, status: 'needs-info', field: (res && res.field) || 'title' };
     }
     if (res && res.status === 'not-found') {
-      if (!auto) toast(`<b>No lyrics found</b> on LRCLIB for “${esc(track.title || 'this song')}”. Try a simpler title / artist, or paste the lines below.`, 'alert', 'error');
+      if (!auto) {
+        const srcs = String(state.ytMusicBackend || '').trim() ? 'on LRCLIB or YouTube Music' : 'on LRCLIB';
+        toast(`<b>No lyrics found</b> ${srcs} for “${esc(track.title || 'this song')}”. Try a simpler title / artist, the Transcribe button below, or paste the lines below.`, 'alert', 'error');
+      }
       return { trackId: track.id, status: 'not-found' };
     }
     const err = (res && res.error) || 'Lookup failed';

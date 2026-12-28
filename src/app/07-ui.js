@@ -348,6 +348,16 @@
         ? 'Auto-transcribe is <b>on</b> — imports that arrive without lyrics (and miss on LRCLIB) are transcribed on-device automatically.'
         : 'Auto-transcribe is <b>off</b>. Use <b>Transcribe</b> whenever you want Whisper to listen.', 'mic');
     });
+    $('txtYtBackend')?.addEventListener('change', (e) => {
+      const v = (e.target.value || '').trim().replace(/\/+$/, '');
+      state.ytMusicBackend = v;
+      e.target.value = v;
+      savePrefs();
+      renderFindStatus();
+      toast(v
+        ? 'YouTube Music lyrics backend set to <b>' + esc(v) + '</b> — tried after LRCLIB when you press Find lyrics.'
+        : 'YouTube Music lyrics backend disabled.', 'globe');
+    });
     renderFindStatus();
     $('btnSaveMeta')?.addEventListener('click', saveMetaFromForm);
     $('metaDetails')?.addEventListener('toggle', () => { const c = $('metaDetails'); c.classList.toggle('is-open', c.open); });

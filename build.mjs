@@ -60,6 +60,7 @@ function readModules() {
     'language-engine.js',
     'word-timing.js',
     'lyrics-finder.js',
+    'ytmusic-finder.js',
     'audio-transcribe.js',
     'audio-analysis.js',
     'demo-tracks.js',

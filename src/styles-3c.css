@@ -210,6 +210,10 @@ body.focus-mode .stage-body { padding-left: 46px; padding-right: 38px; }
 .find-select select { height: 34px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--panel2); color: var(--ink); font: inherit; font-size: 11.5px; font-weight: 600; letter-spacing: 0; text-transform: none; padding: 0 8px; }
 .find-select select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .find-select select:disabled { opacity: .55; }
+.backend-row { margin: 0 0 8px; }
+.backend-url input { height: 34px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--panel2); color: var(--ink); font: inherit; font-size: 11.5px; font-weight: 600; letter-spacing: 0; text-transform: none; padding: 0 9px; width: 100%; }
+.backend-url input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.backend-hint { margin-top: 5px; }
 .find-bar { display: block; height: 4px; border-radius: 99px; background: rgba(var(--ink-rgb), .14); margin-top: 5px; overflow: hidden; }
 .find-bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s ease; }
 .find-note.is-warn { color: var(--accent2); }

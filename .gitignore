@@ -5,3 +5,9 @@ tools/reports/
 *.log
 .DS_Store
 Thumbs.db
+
+# Python backend build artifacts
+backend/__pycache__/
+__pycache__/
+*.pyc
+.venv/
