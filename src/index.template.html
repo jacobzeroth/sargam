@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sargam — Lyric Film Studio</title>
+<meta name="description" content="Sargam turns Tamil, English, Hindi, Urdu and Punjabi songs into stunning lyric videos. On-device audio analysis, 88 curated color palettes, and one-click film export.">
+<meta name="theme-color" content="#0B0907">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B0907'/%3E%3Ccircle cx='32' cy='39' r='6' fill='%23E9B872'/%3E%3Cpath d='M19 33a15 15 0 0 1 26 0M12 27a24 24 0 0 1 40 0' fill='none' stroke='%23E9B872' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M32 11c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z' fill='%23E9B872'/%3E%3C/svg%3E">
+<style>/*__FONTS__*/</style>
+<style>/*__STYLES__*/</style>
+</head>
+<body>
+
+<svg class="svg-sprite" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-logo" viewBox="0 0 32 32"><circle cx="16" cy="20" r="3.6" fill="currentColor" stroke="none"/><path d="M8.9 15.6a9.4 9.4 0 0 1 14.2 0M5 11.5a14.7 14.7 0 0 1 22 0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M16 3.6c1.8 2.4 2.7 3.7 2.7 5a2.7 2.7 0 0 1-5.4 0c0-1.3.9-2.6 2.7-5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4 6.5h10M4 12h7M4 17.5h6"/><path d="M15.5 17V7.2l4.5-1.4V15"/><circle cx="13.5" cy="17.2" r="2.1"/><circle cx="18" cy="15.2" r="2.1"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.9"/><circle cx="12" cy="17.2" r=".8" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7.5 5v14M16.5 5v14M3 9.5h4.5M3 14.5h4.5M16.5 9.5H21M16.5 14.5H21"/><path d="M11 9.5l3.2 2.5-3.2 2.5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10.5L12 15l4.5-4.5M4.5 19.5h15"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5v-11M7.5 8.5L12 4l4.5 4.5M4.5 19.5h15"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M7 9.5l5 5 5-5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+    <symbol id="i-translate" viewBox="0 0 24 24"><path d="M4 6h9M8.5 4v2M6 6c.5 3.3 2.4 5.8 5.5 7.2M11 6c-.7 3.3-2.8 6-6.5 8"/><path d="M13 20l4-9 4 9M14.5 17h5"/></symbol>
+    <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></symbol>
+    <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></symbol>
+    <symbol id="i-lyrics" viewBox="0 0 24 24"><path d="M4 6.5h9M4 11.5h7M4 16.5h5"/><path d="M15.5 16V7.5l5-1.5V14"/><circle cx="13.5" cy="16.2" r="2"/><circle cx="18.5" cy="14.2" r="2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2l11 6.8-11 6.8z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.4" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1.4" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6.5 5.5v13"/><path d="M18.5 6.2L9.5 12l9 5.8z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M17.5 5.5v13"/><path d="M5.5 6.2l9 5.8-9 5.8z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M4 7h3.2c4.2 0 5.4 10 9.6 10H20M4 17h3.2c1.6 0 2.7-1.4 3.6-3.2M13.2 9.8c.9-1.5 2-2.8 3.6-2.8H20M17.8 4.8L20 7l-2.2 2.2M17.8 14.8L20 17l-2.2 2.2"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M4.5 11V9.5a3 3 0 0 1 3-3h11M16 4l2.5 2.5L16 9M19.5 13v1.5a3 3 0 0 1-3 3h-11M8 20l-2.5-2.5L8 15"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></symbol>
+    <symbol id="i-volume-x" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h3.5l2.5-7 4.2 14 3-9 2 2H21"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 8.5l3 3M4 20h16"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.2a8.8 8.8 0 1 0 0 17.6c1.5 0 2.2-.9 2.2-1.9 0-1.6-1.4-1.9-1.4-3 0-.9.7-1.5 1.8-1.5h2.1a4.1 4.1 0 0 0 4.1-4.1c0-4-4-7.1-8.8-7.1z"/><circle cx="7.8" cy="11" r="1.1" fill="currentColor" stroke="none"/><circle cx="10.2" cy="7.4" r="1.1" fill="currentColor" stroke="none"/><circle cx="14.4" cy="7" r="1.1" fill="currentColor" stroke="none"/><circle cx="17.2" cy="10" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5M13.5 5.5l-3 13"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.5 15.5L20 20"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11 3.8l1.7 4.6 4.6 1.7-4.6 1.7L11 16.4l-1.7-4.6-4.6-1.7 4.6-1.7zM18.5 14l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 8.5v7M19 10.5v3M21.5 12h.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 15.5H3z"/><path d="M12 10v4.5"/><circle cx="12" cy="17" r=".8" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6M9 15.5h6"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.5 12h17M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9 7V4.5h6V7M7 7l1 12.5h8L17 7M10 10.5v6M14 10.5v6"/></symbol>
+  </defs>
+</svg>
+
+<div class="ambient" aria-hidden="true">
+  <span class="ambient-orb orb-a"></span>
+  <span class="ambient-orb orb-b"></span>
+  <span class="ambient-orb orb-c"></span>
+  <span class="ambient-grain"></span>
+</div>
+
+<header class="topbar" id="topbar">
+  <div class="brand-group">
+    <button class="icon-btn mobile-only" id="btnLibrary" aria-label="Open library" title="Library"><svg><use href="#i-library"/></svg></button>
+    <a class="brand" href="#" id="brandHome" aria-label="Sargam home">
+      <span class="brand-mark"><svg><use href="#i-logo"/></svg></span>
+      <span class="brand-word">Sargam</span>
+      <span class="brand-divider"></span>
+      <span class="brand-sub">Lyric Film Studio</span>
+    </a>
+  </div>
+  <div class="topbar-actions">
+    <span class="top-chip" id="topMeta"><i class="chip-dot"></i><span id="topMetaText">5 languages · 88 palettes</span></span>
+    <button class="icon-btn inspector-toggle" id="btnInspector" aria-label="Open studio panel" title="Studio"><svg><use href="#i-sliders"/></svg></button>
+    <button class="theme-pill" id="btnTheme" title="Browse 88 color palettes (P)">
+      <span class="theme-swatch" id="themeSwatch"><i></i><i></i><i></i></span>
+      <span class="theme-pill-name" id="themePillName">Midnight Ember</span>
+      <svg class="theme-chev"><use href="#i-chevron"/></svg>
+    </button>
+    <button class="icon-btn topbar-help" id="btnHelp" aria-label="Help and shortcuts" title="Shortcuts & help (?)"><svg><use href="#i-help"/></svg></button>
+    <button class="render-btn" id="btnRender" title="Render lyric video (R)">
+      <svg><use href="#i-film"/></svg><span>Render Video</span><kbd>R</kbd>
+    </button>
+  </div>
+</header>
+
+<main class="app-shell" id="appShell">
+
+  <aside class="panel library-panel" id="libraryPanel" aria-label="Song library">
+    <div class="library-head">
+      <div>
+        <p class="eyebrow">Your collection</p>
+        <h1 class="panel-heading">Library</h1>
+      </div>
+      <button class="icon-btn round" id="btnAdd" title="Import song, lyrics or cover" aria-label="Import files"><svg><use href="#i-plus"/></svg></button>
+    </div>
+    <button class="dropzone" id="dropzone" type="button" title="Import audio, LRC/SRT lyrics or cover art">
+      <span class="dropzone-icon"><svg><use href="#i-upload"/></svg></span>
+      <span class="dropzone-text"><strong>Drop a song or browse</strong><small>MP3 · WAV · M4A · LRC · SRT · Cover</small></span>
+    </button>
+    <div class="library-filters" id="libraryFilters" role="tablist" aria-label="Filter library">
+      <button class="filter-chip is-active" data-filter="all" role="tab">All <span id="countAll">5</span></button>
+      <button class="filter-chip" data-filter="demos" role="tab">Originals <span id="countDemos">5</span></button>
+      <button class="filter-chip" data-filter="uploads" role="tab">My imports <span id="countUploads">0</span></button>
+    </div>
+    <div class="track-list" id="trackList" role="list"></div>
+    <div class="library-foot">
+      <span class="foot-icon"><svg><use href="#i-lock"/></svg></span>
+      <span>Private by design. Every note is analysed on this device.</span>
+    </div>
+  </aside>
+
+  <div class="scrim" id="scrim"></div>
+
+  <section class="stage" id="stage" aria-label="Now playing">
+    <span class="stage-orb stage-orb-a" aria-hidden="true"></span>
+    <span class="stage-orb stage-orb-b" aria-hidden="true"></span>
+    <canvas id="bgCanvas" class="stage-bg-canvas" aria-hidden="true"></canvas>
+    <div class="stage-top">
+      <div class="now-kicker">
+        <span class="live-dot"></span><span>Now Playing</span>
+        <span class="kicker-sep"></span>
+        <span class="kicker-mood" id="stageMood">Neon-lit &amp; nostalgic</span>
+      </div>
+      <div class="stage-tools">
+        <button class="pill-btn is-on" id="btnTranslation" aria-pressed="true" title="Show translation & romanization (L)">
+          <svg><use href="#i-translate"/></svg><span>Translate</span>
+        </button>
+        <button class="icon-btn glass" id="btnFocus" aria-label="Focus mode" title="Focus mode (F)"><svg><use href="#i-maximize"/></svg></button>
+      </div>
+    </div>
+    <div class="stage-body">
+      <div class="lyrics-area">
+        <div class="lyrics-meta">
+          <span id="lyricKicker">Intro</span><span class="dot">•</span><span id="lyricCounter">Setting the scene</span>
+          <span class="lyrics-meta-time" id="lyricStamp"></span>
+        </div>
+        <div class="lyrics-viewport" id="lyricsViewport">
+          <div class="lyrics-track" id="lyricsTrack"></div>
+        </div>
+        <div class="lyrics-empty" id="lyricsEmpty" hidden>
+          <span class="empty-icon"><svg><use href="#i-mic"/></svg></span>
+          <h3>No lyrics yet</h3>
+          <p>Let Sargam <b>find the lyrics</b> automatically — or, when the file has none, <b>transcribe the singing on-device</b> with Whisper. Or paste words / drop an <b>.lrc</b> / <b>.srt</b> file. Every word lights up as it is sung.</p>
+          <div class="empty-actions">
+            <button class="primary-btn sm" id="btnEmptyFind"><svg><use href="#i-search"/></svg>Find lyrics</button>
+            <button class="ghost-btn sm" id="btnEmptyTranscribe"><svg><use href="#i-mic"/></svg><span class="btn-label">Transcribe on-device</span></button>
+            <button class="ghost-btn sm" id="btnEmptyLyrics"><svg><use href="#i-edit"/></svg>Add lyrics</button>
+            <button class="ghost-btn sm" id="btnEmptyUpload"><svg><use href="#i-upload"/></svg>Upload .lrc</button>
+          </div>
+        </div>
+      </div>
+      <aside class="art-column" aria-label="Cover art and visualiser">
+        <div class="art-label"><svg><use href="#i-lyrics"/></svg><span>Lyrics</span></div>
+        <button class="cover-frame" id="coverBtn" title="Preview & render lyric film">
+          <canvas id="coverCanvas" width="440" height="330"></canvas>
+          <span class="cover-badge" id="coverBadge">16:9</span>
+        </button>
+        <div class="cover-caption">
+          <span class="mini-eq" id="miniEq"><i></i><i></i><i></i><i></i></span>
+          <span id="coverCaption">Live visualiser</span>
+        </div>
+      </aside>
+    </div>
+
+    <div class="stage-loading" id="stageLoading" hidden>
+      <div class="loader-ring"><span></span></div>
+      <p id="stageLoadingText">Composing your track…</p>
+      <small>Generating audio &amp; listening for tempo, key and mood</small>
+    </div>
+
+    <div class="stage-bottom" id="stageBottom">
+      <div class="dock-main">
+        <div class="now-meta">
+          <div class="now-title-row">
+            <h2 class="now-title" id="nowTitle">Neon Monsoon</h2>
+            <span class="lang-badge" id="nowLangBadge">EN</span>
+          </div>
+          <p class="now-artist" id="nowArtist">The Midnight Circuit <span>·</span> Afterglow FM</p>
+        </div>
+        <div class="transport" role="group" aria-label="Playback controls">
+          <button class="icon-btn t-btn" id="btnShuffle" aria-label="Shuffle" aria-pressed="false" title="Shuffle"><svg><use href="#i-shuffle"/></svg></button>
+          <button class="icon-btn t-btn" id="btnPrev" aria-label="Previous track" title="Previous (Shift + ←)"><svg><use href="#i-prev"/></svg></button>
+          <button class="play-btn" id="btnPlay" aria-label="Play" title="Play / Pause (Space)">
+            <svg class="ico-play"><use href="#i-play"/></svg><svg class="ico-pause"><use href="#i-pause"/></svg>
+          </button>
+          <button class="icon-btn t-btn" id="btnNext" aria-label="Next track" title="Next (Shift + →)"><svg><use href="#i-next"/></svg></button>
+          <button class="icon-btn t-btn repeat-btn" id="btnRepeat" aria-label="Repeat" aria-pressed="false" title="Repeat"><svg><use href="#i-repeat"/></svg><span class="repeat-one">1</span></button>
+        </div>
+        <div class="dock-tools">
+          <button class="icon-btn t-btn" id="btnMute" aria-label="Mute" title="Mute (M)">
+            <svg class="ico-vol"><use href="#i-volume"/></svg><svg class="ico-mute"><use href="#i-volume-x"/></svg>
+          </button>
+          <input type="range" id="volumeRange" class="vol-slider" min="0" max="1" step="0.01" value="0.82" aria-label="Volume">
+          <button class="speed-pill" id="btnSpeed" title="Playback speed">1×</button>
+        </div>
+      </div>
+      <div class="scrubber-row">
+        <span class="time-label" id="timeCurrent">0:00</span>
+        <div class="wave-wrap" id="waveWrap">
+          <canvas id="waveCanvas" role="slider" tabindex="0" aria-label="Seek through song" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+          <span class="wave-tip" id="waveTip">0:00</span>
+        </div>
+        <span class="time-label" id="timeTotal">0:00</span>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel inspector" id="inspector" aria-label="Studio panel">
+    <div class="inspector-head">
+      <div class="tabs" role="tablist" aria-label="Studio tools">
+        <button class="tab-btn is-active" data-tab="analyze" role="tab" aria-selected="true"><svg><use href="#i-activity"/></svg><span>Analyze</span></button>
+        <button class="tab-btn" data-tab="lyrics" role="tab" aria-selected="false"><svg><use href="#i-edit"/></svg><span>Lyrics</span></button>
+        <button class="tab-btn" data-tab="palette" role="tab" aria-selected="false"><svg><use href="#i-palette"/></svg><span>Palette</span><span class="tab-badge" id="tabPaletteCount">88</span></button>
+      </div>
+      <button class="icon-btn inspector-close" id="btnInspectorClose" aria-label="Close studio"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="inspector-body" id="inspectorBody">
+
+      <section class="tab-panel is-active" id="tab-analyze" role="tabpanel">
+        <div class="panel-head">
+          <h2 class="panel-title">Song intelligence</h2>
+          <p class="panel-sub">Decoded on-device — tempo, key, mood, structure and language DNA.</p>
+        </div>
+        <div id="analysisContent"></div>
+      </section>
+
+      <section class="tab-panel" id="tab-lyrics" role="tabpanel" hidden>
+        <div class="panel-head">
+          <h2 class="panel-title">Lyrics &amp; sync</h2>
+          <p class="panel-sub">Paste plain words or LRC timestamps, find synced lyrics automatically, or let Whisper transcribe the singing on this device. Sargam reads the language and lights up every word as it is sung.</p>
+        </div>
+        <div class="find-row">
+          <button class="ghost-btn sm" id="btnFindLyrics" title="Search LRCLIB for synced lyrics to this song"><svg><use href="#i-search"/></svg>Find lyrics</button>
+          <button class="ghost-btn sm" id="btnTranscribe" title="Listen to this song on-device with Whisper and write timed lyrics — no upload"><svg><use href="#i-mic"/></svg><span class="btn-label">Transcribe</span></button>
+          <span class="find-note" id="findLyricsNote" role="status" aria-live="polite"></span>
+        </div>
+        <div class="transcribe-opts">
+          <label class="find-select"><span>Transcribe language</span>
+            <select id="selTranscribeLang" aria-label="Transcription language">
+              <option value="">Auto-detect</option>
+              <option value="ta">Tamil</option>
+              <option value="en">English</option>
+              <option value="hi">Hindi</option>
+              <option value="ur">Urdu</option>
+              <option value="pnb">Punjabi (Shahmukhi)</option>
+              <option value="pa">Punjabi (Gurmukhi)</option>
+              <option value="mr">Marathi</option>
+              <option value="bn">Bengali</option>
+              <option value="te">Telugu</option>
+              <option value="kn">Kannada</option>
+              <option value="ml">Malayalam</option>
+              <option value="gu">Gujarati</option>
+              <option value="sd">Sindhi</option>
+              <option value="ps">Pashto</option>
+              <option value="ar">Arabic</option>
+              <option value="ne">Nepali</option>
+              <option value="si">Sinhala</option>
+            </select>
+          </label>
+          <label class="find-select"><span>Whisper model</span>
+            <select id="selTranscribeModel" aria-label="Whisper model (downloaded once, then cached in this browser)">
+              <option value="base">Base · accurate</option>
+              <option value="tiny">Tiny · fast</option>
+            </select>
+          </label>
+        </div>
+        <div class="detect-row" id="editorDetectRow"></div>
+        <div class="lrc-editor-wrap">
+          <div class="lrc-toolbar">
+            <span><svg><use href="#i-code"/></svg> LRC / Plain text</span>
+            <button class="mini-action" id="btnStamp" title="Insert current playback time at the cursor">+ Stamp <b id="stampTime">0:00.0</b></button>
+          </div>
+          <textarea id="lrcEditor" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="[00:06.20] Paste your first lyric line here…&#10;Or drop the timestamps and press Auto-time." aria-label="Lyrics editor"></textarea>
+        </div>
+        <div class="lyrics-actions">
+          <button class="primary-btn" id="btnApplyLyrics"><svg><use href="#i-check"/></svg>Apply &amp; sync</button>
+          <button class="ghost-btn" id="btnAutoTime" title="Distribute plain lines evenly on the beat grid"><svg><use href="#i-wave"/></svg>Auto-time</button>
+          <button class="ghost-btn" id="btnImportLyrics" title="Import .lrc, .srt or .txt"><svg><use href="#i-upload"/></svg>Import</button>
+          <button class="ghost-btn" id="btnSaveLrc" title="Download timings as .lrc"><svg><use href="#i-save"/></svg>Save .lrc</button>
+        </div>
+        <label class="switch-row find-toggle" for="chkAutoFind">
+          <span><strong>Auto-find lyrics on import</strong><small>Reads lyrics embedded in the file first, then searches LRCLIB when a song arrives without any.</small></span>
+          <input type="checkbox" id="chkAutoFind" checked>
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+        <label class="switch-row find-toggle" for="chkAutoTranscribe">
+          <span><strong>Auto-transcribe when no lyrics are found</strong><small>If the embedded/LRCLIB lookup misses, Whisper listens to the audio on this device and writes the lyrics with word timings. The model downloads once and stays cached — the audio is never uploaded.</small></span>
+          <input type="checkbox" id="chkAutoTranscribe" checked>
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+        <p class="hint"><svg><use href="#i-info"/></svg> Plain lines are auto-timed to the beat grid. Timestamped LRC/SRT lines keep exact timings; Enhanced LRC <b>&lt;mm:ss.xx&gt;</b> word tags are kept exactly, other lines get syllable-weighted word timing inside each line. Transcribed lyrics carry Whisper's own word timestamps. Click any lyric line in the player to seek.</p>
+        <details class="meta-details" id="metaDetails">
+          <summary><span><svg><use href="#i-file"/></svg> Track details</span><svg class="chev"><use href="#i-chevron"/></svg></summary>
+          <div class="meta-form">
+            <label><span>Title</span><input id="metaTitle" type="text" maxlength="80" placeholder="Song title"></label>
+            <label><span>Artist</span><input id="metaArtist" type="text" maxlength="80" placeholder="Artist name"></label>
+            <label><span>Album</span><input id="metaAlbum" type="text" maxlength="80" placeholder="Album / film"></label>
+            <label><span>Language</span><select id="metaLang"></select></label>
+            <button class="ghost-btn full" id="btnSaveMeta"><svg><use href="#i-check"/></svg>Save details</button>
+          </div>
+        </details>
+      </section>
+
+      <section class="tab-panel" id="tab-palette" role="tabpanel" hidden>
+        <div class="panel-head palette-heading">
+          <div>
+            <h2 class="panel-title">Palette atelier</h2>
+            <p class="panel-sub">Every shade retunes the room — and the film you render.</p>
+          </div>
+          <span class="count-badge" id="paletteCountBadge">88 shades</span>
+        </div>
+        <div class="palette-controls">
+          <div class="search-box"><svg><use href="#i-search"/></svg><input id="paletteSearch" type="search" placeholder="Search palettes, moods…" aria-label="Search palettes" autocomplete="off"></div>
+          <button class="icon-btn square" id="btnRandomPalette" title="Surprise me (P)" aria-label="Random palette"><svg><use href="#i-shuffle"/></svg></button>
+        </div>
+        <div class="palette-cats" id="paletteCats"></div>
+        <div class="palette-grid" id="paletteGrid"></div>
+        <p class="palette-foot" id="paletteFoot"></p>
+      </section>
+
+    </div>
+  </aside>
+</main>
+
+<input type="file" id="audioInput" multiple accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.opus,.webm,.lrc,.srt,.txt,.jpg,.jpeg,.png,.webp" hidden>
+<input type="file" id="lyricsInput" accept=".lrc,.srt,.txt,text/plain" hidden>
+<input type="file" id="coverInput" accept="image/*" hidden>
+<audio id="audioEl" preload="auto"></audio>
+
+<div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+  <div class="drop-card">
+    <span class="drop-card-icon"><svg><use href="#i-upload"/></svg></span>
+    <h3>Drop it like it's hot</h3>
+    <p>Songs, lyrics, cover art — Sargam will sort it out.</p>
+  </div>
+</div>
+
+<!-- ══════════ RENDER MODAL ══════════ -->
+<div class="modal-layer" id="renderModal" aria-hidden="true">
+  <div class="modal-scrim" data-close="render"></div>
+  <div class="modal render-modal" role="dialog" aria-modal="true" aria-labelledby="renderTitle" tabindex="-1">
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow">Export studio</p>
+        <h2 class="modal-title" id="renderTitle">Render your lyric film</h2>
+        <p class="modal-sub" id="renderSub">Neon Monsoon · The Midnight Circuit</p>
+      </div>
+      <button class="icon-btn glass modal-close" id="renderCloseBtn" aria-label="Close export studio"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="render-body">
+      <div class="preview-column">
+        <div class="preview-frame" id="previewFrame">
+          <canvas id="exportCanvas" width="1920" height="1080"></canvas>
+          <video id="renderResultVideo" controls playsinline hidden></video>
+          <div class="rec-badge" id="recBadge" hidden><i></i><span>REC</span><b id="recTime">0:00</b></div>
+        </div>
+        <div class="preview-caption">
+          <span id="previewCaption">1920 × 1080 · 30 fps · WebM</span>
+          <span class="preview-safe" id="previewSafe"><i></i> On-device render</span>
+        </div>
+      </div>
+      <div class="settings-column">
+        <div id="renderSettings">
+          <div class="setting-group">
+            <label class="setting-label">Format</label>
+            <div class="seg aspect-seg" id="aspectSeg">
+              <button type="button" data-aspect="16:9" class="is-active"><svg viewBox="0 0 32 20"><rect x="2" y="3" width="28" height="14" rx="2.5"/></svg><b>16:9</b><small>YouTube</small></button>
+              <button type="button" data-aspect="9:16"><svg viewBox="0 0 16 26"><rect x="2" y="2" width="12" height="22" rx="2.5"/></svg><b>9:16</b><small>Reels</small></button>
+              <button type="button" data-aspect="1:1"><svg viewBox="0 0 22 22"><rect x="2" y="2" width="18" height="18" rx="2.5"/></svg><b>1:1</b><small>Post</small></button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-group">
+              <label class="setting-label">Quality</label>
+              <div class="seg" id="qualitySeg">
+                <button type="button" data-quality="720p">720p</button>
+                <button type="button" data-quality="1080p" class="is-active">1080p <em>HD</em></button>
+              </div>
+            </div>
+            <div class="setting-group">
+              <label class="setting-label">Frame rate</label>
+              <div class="seg" id="fpsSeg">
+                <button type="button" data-fps="30" class="is-active">30</button>
+                <button type="button" data-fps="60">60</button>
+              </div>
+            </div>
+          </div>
+          <div class="setting-group">
+            <label class="setting-label">Length</label>
+            <div class="seg length-seg" id="lengthSeg">
+              <button type="button" data-length="full" class="is-active"><svg><use href="#i-clock"/></svg>Full song <span id="fullLenBadge">1:15</span></button>
+              <button type="button" data-length="clip15"><svg><use href="#i-sparkles"/></svg>15s teaser</button>
+            </div>
+          </div>
+          <label class="switch-row">
+            <span><strong>Translations &amp; romanization</strong><small>Show meaning &amp; pronunciation under the active line</small></span>
+            <input type="checkbox" id="renderTranslate" checked><i class="switch"></i>
+          </label>
+          <div class="render-summary" id="renderSummary"></div>
+          <button class="primary-btn big" id="btnStartRender"><svg><use href="#i-film"/></svg><span>Start render</span></button>
+          <p class="render-note" id="renderNote">Real-time capture takes about 1:15. Keep this tab visible while the film renders.</p>
+        </div>
+
+        <div id="renderProgress" hidden>
+          <div class="progress-head">
+            <span class="progress-kicker"><i></i> Rendering lyric film</span>
+            <span class="progress-pct" id="progressPct">0%</span>
+          </div>
+          <div class="progress-bar"><span id="progressFill"></span></div>
+          <div class="progress-meta"><span id="progressTime">0:00 / 1:15</span><span id="progressPhase">Warming up the projector…</span></div>
+          <div class="progress-tip"><svg><use href="#i-alert"/></svg><span>Keep this tab in front. Switching tabs can freeze captured frames.</span></div>
+          <button class="ghost-btn danger full" id="btnCancelRender"><svg><use href="#i-close"/></svg>Cancel render</button>
+        </div>
+
+        <div id="renderResult" hidden>
+          <div class="result-badge"><span><svg><use href="#i-check"/></svg></span><div><strong>Your lyric film is ready</strong><small>Saved to your downloads automatically.</small></div></div>
+          <div class="result-file"><span class="file-ico"><svg><use href="#i-film"/></svg></span><div><b id="resultFileName">neon-monsoon-lyric-film.webm</b><small id="resultFileMeta">1920 × 1080 · 0:15 · 8.2 MB</small></div></div>
+          <div class="result-actions">
+            <button class="primary-btn" id="btnDownloadAgain"><svg><use href="#i-download"/></svg>Download again</button>
+            <button class="ghost-btn" id="btnRenderAnother"><svg><use href="#i-refresh"/></svg>Render another</button>
+          </div>
+          <button class="text-btn" id="btnResultDone">Back to the music</button>
+        </div>
+
+        <div class="render-error" id="renderError" hidden></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ HELP MODAL ══════════ -->
+<div class="modal-layer" id="helpModal" aria-hidden="true">
+  <div class="modal-scrim" data-close="help"></div>
+  <div class="modal help-modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" tabindex="-1">
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow">Field guide</p>
+        <h2 class="modal-title" id="helpTitle">Made for songs that cross borders</h2>
+        <p class="modal-sub">Five originals, 18 detected languages, 88 palettes and a film studio — all inside one private HTML file.</p>
+      </div>
+      <button class="icon-btn glass modal-close" id="helpCloseBtn" aria-label="Close help"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="help-body">
+      <div class="help-grid">
+        <section class="help-card">
+          <h3><svg><use href="#i-upload"/></svg>Bring your own song</h3>
+          <p>Drop an audio file anywhere. Add a matching <b>.lrc</b>, <b>.srt</b> or plain-text lyrics file — or paste the words in <b>Lyrics</b>. Sargam detects Tamil, English, Hindi, Urdu, Punjabi and more, reads ID3 tags &amp; cover art, then measures tempo, key, energy, mood and structure on-device.</p>
+        </section>
+        <section class="help-card">
+          <h3><svg><use href="#i-edit"/></svg>Sync &amp; style</h3>
+          <p>Timestamps are kept exactly. Plain lines are auto-timed to the beat grid. Click any lyric to seek, edit timestamps in the editor, and press <b>+ Stamp</b> to capture the current playback time. Try all 88 palettes in the <b>Palette</b> tab.</p>
+        </section>
+        <section class="help-card">
+          <h3><svg><use href="#i-film"/></svg>Render a lyric film</h3>
+          <p>Hit <b>Render Video</b> (top right) to export 16:9, 9:16 or 1:1 video at 720p/1080p with the song's audio, animated cover, karaoke lyrics and translations. Rendering happens live in your browser — keep the tab visible. Chrome or Edge recommended.</p>
+        </section>
+        <section class="help-card">
+          <h3><svg><use href="#i-lock"/></svg>Private by architecture</h3>
+          <p>There is no server, no upload and no tracking. Audio analysis, language detection, synthesis, rendering and downloads all happen in this single file. Your music stays on your machine.</p>
+        </section>
+      </div>
+      <div class="shortcuts-card">
+        <h3>Keyboard shortcuts</h3>
+        <div class="shortcut-grid">
+          <span><kbd>Space</kbd> Play / pause</span>
+          <span><kbd>←</kbd> <kbd>→</kbd> Seek 5 seconds</span>
+          <span><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd> Prev / next track</span>
+          <span><kbd>F</kbd> Focus mode</span>
+          <span><kbd>L</kbd> Translation &amp; romanization</span>
+          <span><kbd>P</kbd> Surprise palette</span>
+          <span><kbd>M</kbd> Mute</span>
+          <span><kbd>R</kbd> Open render studio</span>
+          <span><kbd>Esc</kbd> Close panel / leave focus</span>
+          <span><kbd>?</kbd> This guide</span>
+        </div>
+      </div>
+      <div class="supported-strip">
+        <span class="strip-label">Polyglot ears</span>
+        <span class="lang-pill">தமிழ் Tamil</span><span class="lang-pill">English</span><span class="lang-pill">हिन्दी Hindi</span><span class="lang-pill">اردو Urdu</span><span class="lang-pill">ਪੰਜਾਬੀ Punjabi</span><span class="lang-pill">سنڌي Sindhi</span><span class="lang-pill">پښتو Pashto</span><span class="lang-pill">मराठी Marathi</span><span class="lang-pill">বাংলা Bengali</span><span class="lang-pill">తెలుగు Telugu</span><span class="lang-pill">ಕನ್ನಡ Kannada</span><span class="lang-pill">മലയാളം Malayalam</span><span class="lang-pill">ગુજરાતી Gujarati</span><span class="lang-pill">नेपाली Nepali</span><span class="lang-pill">العربية Arabic</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-host" id="toastHost" aria-live="polite" aria-atomic="false"></div>
+
+<script>/*__MODULES__*/</script>
+</body>
+</html>

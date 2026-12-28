@@ -1,0 +1,49 @@
+/* Part 2 · Inspector, analysis, lyrics editor */
+.inspector-head { display: flex; align-items: center; gap: 8px; padding: 14px 12px 10px 14px; flex-shrink: 0; border-bottom: 1px solid var(--line); }
+.tabs { display: flex; gap: 3px; background: rgba(var(--ink-rgb), .045); padding: 3px; border-radius: 13px; border: 1px solid var(--line); flex: 1; min-width: 0; }
+.tab-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 8px; border-radius: 10px; border: 0; background: transparent; color: var(--muted); font-family: var(--sans); font-size: 10.5px; font-weight: 750; letter-spacing: .01em; cursor: pointer; transition: all .22s var(--ease); white-space: nowrap; min-width: 0; }
+.tab-btn svg { width: 14px; height: 14px; }
+.tab-btn:hover { color: var(--ink); }
+.tab-btn.is-active { background: linear-gradient(150deg, rgba(var(--accent-rgb), .2), rgba(var(--accent-rgb), .08)); color: var(--highlight); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .24), 0 4px 12px -6px rgba(0, 0, 0, .4); }
+.tab-btn.is-active svg { color: var(--accent); }
+.tab-badge { font-size: 8px; font-weight: 800; padding: 2px 5px; border-radius: 99px; background: rgba(var(--ink-rgb), .08); color: inherit; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tab-btn.is-active .tab-badge { background: rgba(var(--accent-rgb), .2); color: var(--accent); }
+.inspector-close { display: none; width: 34px; height: 34px; }
+.inspector-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 16px 20px; scrollbar-gutter: stable; }
+.tab-panel { display: none; animation: panelIn .35s var(--ease) both; }
+.tab-panel.is-active { display: block; }
+@keyframes panelIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.panel-head { margin-bottom: 14px; }
+.panel-title { margin: 0 0 4px; font-family: var(--serif); font-size: 22px; font-weight: 480; color: var(--highlight); letter-spacing: -.01em; line-height: 1.15; }
+.panel-sub { margin: 0; font-size: 11px; line-height: 1.55; color: var(--muted); }
+
+/* ── Analysis tab ── */
+.analysis-skeleton { display: flex; flex-direction: column; gap: 10px; }
+.skel { border-radius: 16px; background: linear-gradient(100deg, rgba(var(--ink-rgb), .05) 20%, rgba(var(--ink-rgb), .1) 38%, rgba(var(--ink-rgb), .05) 56%); background-size: 220% 100%; animation: skel 1.4s linear infinite; }
+.skel.hero { height: 118px; } .skel.line { height: 42px; } .skel.grid { height: 126px; } .skel.big { height: 152px; }
+@keyframes skel { to { background-position: -220% 0; } }
+.mood-hero { display: flex; align-items: center; gap: 14px; padding: 14px 14px 14px 16px; border-radius: 19px; border: 1px solid rgba(var(--accent-rgb), .2); background: linear-gradient(135deg, rgba(var(--accent-rgb), .16), rgba(var(--accent2-rgb), .07) 55%, rgba(var(--ink-rgb), .025)); margin-bottom: 11px; position: relative; overflow: hidden; }
+.mood-hero::after { content: ''; position: absolute; width: 130px; height: 130px; right: -46px; top: -56px; border-radius: 50%; background: radial-gradient(circle, rgba(var(--accent-rgb), .32), transparent 70%); pointer-events: none; }
+.mood-info { min-width: 0; flex: 1; position: relative; z-index: 1; }
+.mood-label { display: flex; align-items: center; gap: 6px; font-size: 8.5px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); margin-bottom: 5px; }
+.mood-word { font-family: var(--serif); font-size: 29px; font-weight: 500; line-height: 1.05; letter-spacing: -.015em; color: var(--highlight); margin: 0 0 5px; }
+.mood-note { font-size: 10.5px; color: var(--muted); margin: 0; line-height: 1.45; }
+.energy-ring { position: relative; width: 74px; height: 74px; flex-shrink: 0; z-index: 1; }
+.energy-ring svg { width: 74px; height: 74px; transform: rotate(-90deg); }
+.energy-ring .ring-bg { stroke: rgba(var(--ink-rgb), .1); stroke-width: 5; fill: none; }
+.energy-ring .ring-fg { stroke: var(--accent); stroke-width: 5; fill: none; stroke-linecap: round; transition: stroke-dashoffset 1s var(--ease); filter: drop-shadow(0 0 6px rgba(var(--accent-rgb), .5)); }
+.energy-ring-label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
+.energy-ring-label b { font-family: var(--serif); font-size: 21px; font-weight: 550; line-height: 1; color: var(--highlight); font-variant-numeric: tabular-nums; }
+.energy-ring-label small { font-size: 7px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+.metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 11px; }
+.metric-card { padding: 11px 12px 10px; border-radius: 16px; border: 1px solid var(--line); background: rgba(var(--ink-rgb), .03); min-width: 0; display: flex; flex-direction: column; gap: 2px; position: relative; overflow: hidden; transition: border-color .25s, background .25s; }
+.metric-card:hover { border-color: rgba(var(--accent-rgb), .26); background: rgba(var(--ink-rgb), .05); }
+.metric-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+.metric-icon { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; background: rgba(var(--accent-rgb), .11); color: var(--accent); flex-shrink: 0; }
+.metric-icon svg { width: 13px; height: 13px; }
+.metric-label { font-size: 8px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.metric-value { font-family: var(--serif); font-size: 23px; font-weight: 500; line-height: 1.08; color: var(--highlight); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.metric-value small { font-family: var(--sans); font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: .02em; margin-left: 2px; }
+.metric-sub { font-size: 9.5px; color: var(--muted); font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.metric-bar { height: 3px; border-radius: 99px; background: rgba(var(--ink-rgb), .09); overflow: hidden; margin-top: 6px; }
+.metric-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent2), var(--accent)); transition: width .9s var(--ease); }
