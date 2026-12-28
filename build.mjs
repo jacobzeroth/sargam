@@ -73,6 +73,7 @@ function readModules() {
     'app/05-import.js',
     'app/06-export.js',
     'app/07-ui.js',
+    'app/09-discover.js',
     'app/08-boot.js',
   ];
   let out = '';

@@ -16,6 +16,14 @@ Endpoints (all JSON, CORS enabled for localhost browser calls):
         "duration": ..., "score": ...}
     -> {"status": "not-found"} | {"status": "needs-info", "field": "title"}
     -> {"status": "error", "error": "..."}
+  GET /search?q=...&type=songs|playlists|albums&limit=20
+    -> {"status": "ok", "results": [{videoId, browseId, playlistId, title,
+        artist, album, duration, thumb, kind}, ...]}
+  GET /playlist?id=<playlistId|albumBrowseId>
+    -> {"status": "ok", "title": ..., "tracks": [...]}
+  GET /audio?videoId=...   (audio stream proxy; resolves a fresh direct URL
+    via yt-dlp and streams it through, honouring Range requests, so the
+    browser app can play/decode it with CORS)
 
 Lyrics only — no audio is ever fetched or proxied. YouTube Music has no
 official public API; this uses the community ``ytmusicapi`` client against
@@ -31,6 +39,10 @@ import json
 import os
 import re
 import sys
+import threading
+import time
+import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -162,10 +174,90 @@ def timed_lines_to_lrc(lines):
 # YouTube Music lookup
 # ---------------------------------------------------------------------------
 
+def parse_duration_str(value):
+    """'3:45' -> 225, '1:02:03' -> 3723, numeric passthrough, else None."""
+    if isinstance(value, (int, float)) and value > 0:
+        return int(value)
+    if not isinstance(value, str) or not value.strip():
+        return None
+    parts = value.strip().split(":")
+    try:
+        nums = [int(p) for p in parts]
+    except ValueError:
+        return None
+    total = 0
+    for n in nums:
+        total = total * 60 + n
+    return total if total > 0 else None
+
+
+def _artist_names(r):
+    out = []
+    for key in ("artists", "authors"):
+        for a in r.get(key) or []:
+            if isinstance(a, dict) and a.get("name"):
+                out.append(str(a["name"]))
+            elif isinstance(a, str) and a:
+                out.append(a)
+    return out
+
+
+def _thumb_url(r):
+    th = r.get("thumbnails") or r.get("thumbnail") or []
+    if isinstance(th, list) and th and isinstance(th[-1], dict):
+        return th[-1].get("url") or ""
+    return ""
+
+
+def _album_name(r):
+    al = r.get("album")
+    if isinstance(al, dict):
+        return al.get("name", "") or ""
+    return str(al) if al else ""
+
+
+def _result_duration(r):
+    for key in ("duration_seconds", "duration"):
+        v = r.get(key)
+        if isinstance(v, (int, float)) and v > 0:
+            return int(v)
+    return parse_duration_str(r.get("length"))
+
+
+def normalize_result(r):
+    """One search-result / playlist-track dict -> the app's item shape."""
+    rtype = str(r.get("resultType") or "")
+    if rtype in ("song", "video"):
+        kind = "song"
+    elif rtype == "playlist":
+        kind = "playlist"
+    elif rtype == "album":
+        kind = "album"
+    elif r.get("playlistId"):
+        kind = "playlist"
+    elif str(r.get("browseId") or "").startswith("MPRE"):
+        kind = "album"
+    else:
+        kind = "song"
+    return {
+        "kind": kind,
+        "videoId": r.get("videoId"),
+        "browseId": r.get("browseId"),
+        "playlistId": r.get("playlistId"),
+        "title": r.get("title", "") or "",
+        "artist": ", ".join(_artist_names(r)),
+        "album": _album_name(r),
+        "duration": _result_duration(r),
+        "thumb": _thumb_url(r),
+    }
+
+
 class YtMusicService:
     def __init__(self):
         from ytmusicapi import YTMusic  # local import: friendly error if missing
         self._factory = YTMusic
+        self._audio_cache = {}
+        self._audio_lock = threading.Lock()
 
     def find(self, title, artist="", album="", duration=None):
         if not has_usable_title(title):
@@ -203,6 +295,87 @@ class YtMusicService:
             if found:
                 return found
         return {"status": "not-found"}
+
+    def search(self, query, typ="songs", limit=20):
+        yt = self._factory()
+        filt = typ if typ in ("songs", "playlists", "albums") else "songs"
+        try:
+            limit = int(limit)
+        except (TypeError, ValueError):
+            limit = 20
+        limit = max(1, min(50, limit))
+        results = yt.search(query, filter=filt, limit=limit) or []
+        items = []
+        for r in results:
+            if not isinstance(r, dict):
+                continue
+            item = normalize_result(r)
+            if filt == "songs" and not item["videoId"]:
+                continue
+            if filt in ("playlists", "albums") and not (item["playlistId"] or item["browseId"]):
+                continue
+            item["kind"] = {"songs": "song", "playlists": "playlist", "albums": "album"}[filt]
+            items.append(item)
+        return {"status": "ok", "results": items}
+
+    def playlist(self, playlist_id):
+        yt = self._factory()
+        pid = str(playlist_id or "").strip()
+        if not pid:
+            return {"status": "error", "error": "missing playlist id"}
+        data = None
+        last_err = None
+        for attempt in ("playlist", "album"):
+            try:
+                if attempt == "playlist":
+                    data = yt.get_playlist(pid, limit=100)
+                else:
+                    data = yt.get_album(pid)
+            except Exception as exc:  # wrong id kind for this attempt
+                last_err = exc
+                data = None
+                continue
+            if data and data.get("tracks"):
+                break
+            data = None
+        if not data:
+            return {"status": "error", "error": "Playlist not found%s" % (": " + str(last_err) if last_err else "")}
+        tracks = []
+        for t in data.get("tracks") or []:
+            if isinstance(t, dict) and t.get("videoId"):
+                item = normalize_result(t)
+                item["kind"] = "song"
+                tracks.append(item)
+        return {"status": "ok", "title": data.get("title", "") or "", "tracks": tracks}
+
+    def resolve_audio_url(self, video_id):
+        """Fresh direct audio URL for a video (cached ~25 min; they expire)."""
+        now = time.time()
+        with self._audio_lock:
+            hit = self._audio_cache.get(video_id)
+            if hit and hit[1] > now:
+                return hit[0]
+        import yt_dlp  # lazy: only needed for /audio
+
+        opts = {
+            "format": "bestaudio[ext=m4a]/bestaudio/best",
+            "quiet": True,
+            "no_warnings": True,
+            "noplaylist": True,
+            "socket_timeout": 30,
+        }
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info("https://music.youtube.com/watch?v=" + video_id, download=False) or {}
+        url = info.get("url")
+        if not url:
+            formats = [f for f in (info.get("formats") or []) if f.get("url") and f.get("acodec") not in (None, "none")]
+            if formats:
+                url = max(formats, key=lambda f: f.get("abr") or 0).get("url")
+        if not url:
+            raise RuntimeError("No playable audio format found for this video")
+        with self._audio_lock:
+            self._audio_cache[video_id] = (url, now + 1500)
+        return url
 
     def _fetch_lyrics(self, yt, cand, score):
         video_id = cand.get("videoId")
@@ -276,6 +449,51 @@ def _make_handler(service):
             self.send_header("Access-Control-Max-Age", "86400")
             self.end_headers()
 
+        def _proxy_audio(self, video_id):
+            """Stream a resolved direct audio URL through, honouring Range."""
+            if not re.fullmatch(r"[A-Za-z0-9_\-]{6,20}", video_id or ""):
+                self._send_json({"status": "error", "error": "invalid videoId"}, code=400)
+                return
+            try:
+                url = service.resolve_audio_url(video_id)
+            except Exception as exc:
+                self._send_json({"status": "error", "error": "%s: %s" % (type(exc).__name__, exc)}, code=502)
+                return
+            headers = {
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+            }
+            range_hdr = self.headers.get("Range")
+            if range_hdr:
+                headers["Range"] = range_hdr
+            req = urllib.request.Request(url, headers=headers)
+            try:
+                up = urllib.request.urlopen(req, timeout=60)
+            except urllib.error.HTTPError as exc:
+                self._send_json({"status": "error", "error": "upstream HTTP %s" % exc.code}, code=502)
+                return
+            except Exception as exc:
+                self._send_json({"status": "error", "error": "%s: %s" % (type(exc).__name__, exc)}, code=502)
+                return
+            with up:
+                self.send_response(up.status)
+                for h in ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Last-Modified"):
+                    v = up.headers.get(h)
+                    if v:
+                        self.send_header(h, v)
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
+                self.send_header("Access-Control-Allow-Headers", "Content-Type, Range")
+                self.send_header("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges")
+                self.end_headers()
+                try:
+                    while True:
+                        chunk = up.read(65536)
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+
         def do_GET(self):
             parsed = urlparse(self.path)
             if parsed.path == "/health":
@@ -305,6 +523,32 @@ def _make_handler(service):
                 except Exception as exc:  # upstream/network/template breakage
                     result = {"status": "error", "error": "%s: %s" % (type(exc).__name__, exc)}
                 self._send_json(result)
+                return
+            if parsed.path == "/search":
+                qs = parse_qs(parsed.query)
+
+                def one(name, default=""):
+                    vals = qs.get(name) or [default]
+                    return vals[0]
+
+                try:
+                    result = service.search(one("q").strip(), one("type", "songs"), one("limit", "20"))
+                except Exception as exc:
+                    result = {"status": "error", "error": "%s: %s" % (type(exc).__name__, exc)}
+                self._send_json(result)
+                return
+            if parsed.path == "/playlist":
+                qs = parse_qs(parsed.query)
+                pid = ((qs.get("id") or [""])[0]).strip()
+                try:
+                    result = service.playlist(pid)
+                except Exception as exc:
+                    result = {"status": "error", "error": "%s: %s" % (type(exc).__name__, exc)}
+                self._send_json(result)
+                return
+            if parsed.path == "/audio":
+                qs = parse_qs(parsed.query)
+                self._proxy_audio(((qs.get("videoId") or [""])[0]).strip())
                 return
             self._send_json({"status": "error", "error": "unknown route"}, code=404)
 

@@ -29,7 +29,7 @@
     showTranslation: true, editorDirty: false, loading: false, loadingToken: 0, tab: 'analyze',
     exporting: false, run: null, lastStampAt: 0, paletteCat: 'All', paletteQuery: '',
     autoFindLyrics: true, finding: null,
-    autoTranscribe: true, transcribing: null, transcribeModel: 'base', transcribeDevice: 'auto', transcribeLang: '', ytMusicBackend: '',
+    autoTranscribe: true, transcribing: null, transcribeModel: 'base', transcribeDevice: 'auto', transcribeLang: '', ytMusicBackend: '', queue: null, libraryView: 'tracks', activePlaylist: null,
     audioFrame: { spectrum: new Float32Array(64), bass: 0, mid: 0, high: 0, energy: 0.35 },
     exp: { aspect: '16:9', quality: '1080p', fps: 30, length: 'full', translate: true },
     renderResult: null, modal: null, drawers: { library: false, inspector: false },
@@ -252,6 +252,7 @@
   }
   function activeTrack() { return state.tracks.find((t) => t.id === state.activeId) || null; }
   function lineLangInfo(code) { return IT.getLanguage ? IT.getLanguage(code) : null; }
+  function isLikedKey(k) { if (global.isLikedKey) return global.isLikedKey(k); }
 
   /* ── Library rendering ── */
   function renderTrackList() {
@@ -279,6 +280,7 @@
         <span class="track-thumb"><canvas width="96" height="96" data-thumb="${esc(t.id)}"></canvas><span class="track-eq"><i></i><i></i><i></i></span></span>
         <span class="track-info"><span class="track-title" data-lang="${esc(t.lang || 'en')}" ${isRtl ? 'dir="rtl"' : ''} style="--title-font:${esc(stack)}">${esc(title)}</span><span class="track-sub">${sub}</span></span>
         <span class="track-meta"><span class="lang-chip">${esc((t.lang || 'en').toUpperCase())}</span><span class="track-dur">${fmtTime(trackDuration(t))}</span></span>
+        <button class="track-like${isLikedKey(t.videoId ? 'ytm:' + t.videoId : 'loc:' + t.id) ? ' is-liked' : ''}" type="button" data-like="${esc(t.videoId ? 'ytm:' + t.videoId : 'loc:' + t.id)}" title="Like" aria-label="Like ${esc(t.title)}">♥</button>
         ${t.isDemo ? '' : `<button class="track-remove" type="button" data-remove="${esc(t.id)}" title="Remove import" aria-label="Remove ${esc(t.title)}"><svg><use href="#i-trash"/></svg></button>`}
       </div>`;
     }).join('');

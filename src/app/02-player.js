@@ -43,6 +43,7 @@
   function getPalette(id) { return PALETTES.find((p) => p.id === id) || PALETTES[0]; }
   function applyPalette(id, opts = {}) { if (SargamApp.applyPalette) SargamApp.applyPalette(id, opts); }
   function renderTrackList() { if (SargamApp.renderTrackList) SargamApp.renderTrackList(); }
+  function playQueueAt(i, dir) { if (SargamApp.playQueueAt) return SargamApp.playQueueAt(i, dir); }
   function drawThumb(cv, t) { if (SargamApp.drawThumb) SargamApp.drawThumb(cv, t); }
   function renderLyrics() { if (global.renderLyrics) global.renderLyrics(); }
   function findLineAt(t) { if (global.findLineAt) return global.findLineAt(t); }
@@ -139,6 +140,20 @@
     const list = state.tracks;
     if (!list.length) return false;
     if (opts.auto && opts.repeatOne) { seek(0); togglePlay(); return true; }
+    // Active playlist queue (09-discover) takes precedence over library order.
+    const q = state.queue;
+    if (q && q.items && q.items.length && step !== 0) {
+      if (state.shuffle && (opts.explicit || q.items.length > 1)) {
+        let ni = Math.floor(Math.random() * q.items.length);
+        if (q.items.length > 1 && ni === q.index) ni = (ni + 1) % q.items.length;
+        return playQueueAt(ni, step);
+      }
+      let ni = q.index + step;
+      if (ni < 0) ni = opts.auto && !state.repeat ? -1 : q.items.length - 1;
+      if (ni >= q.items.length) ni = opts.auto && !state.repeat ? -1 : 0;
+      if (ni >= 0) return playQueueAt(ni, step);
+      return false;
+    }
     let idx = list.findIndex((t) => t.id === state.activeId);
     let target = null;
     if (state.shuffle && step !== 0 && (opts.explicit || list.length > 1)) {

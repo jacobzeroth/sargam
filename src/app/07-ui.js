@@ -92,6 +92,9 @@
   function findLyricsForActive(opts) { if (global.findLyricsForActive) return global.findLyricsForActive(opts); }
   function renderFindStatus() { if (global.renderFindStatus) global.renderFindStatus(); }
   function transcribeForActive(opts) { if (global.transcribeForActive) return global.transcribeForActive(opts); }
+  function recordPlayed(t) { if (global.recordPlayed) global.recordPlayed(t); }
+  function clearQueue() { if (global.clearQueue) global.clearQueue(); }
+  function wireDiscover() { if (global.wireDiscover) global.wireDiscover(); }
 
   function ensureFocusOff() {
     // Topbar drawer buttons stay visible in focus mode; opening a drawer must leave focus mode first,
@@ -257,11 +260,11 @@
     // Track list
     const tl = $('trackList');
     tl?.addEventListener('click', (e) => {
-      const card = e.target.closest('.track-card'); if (card) selectTrack(card.dataset.id, { play: true });
+      const card = e.target.closest('.track-card'); if (card) { clearQueue(); selectTrack(card.dataset.id, { play: true }); }
       const rm = e.target.closest('.track-remove'); if (rm) { e.stopPropagation(); removeTrack(rm.dataset.remove); }
     });
     tl?.addEventListener('keydown', (e) => {
-      const card = e.target.closest('.track-card'); if (card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); selectTrack(card.dataset.id, { play: true }); }
+      const card = e.target.closest('.track-card'); if (card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); clearQueue(); selectTrack(card.dataset.id, { play: true }); }
     });
 
     // Transport
@@ -358,6 +361,7 @@
         ? 'YouTube Music lyrics backend set to <b>' + esc(v) + '</b> — tried after LRCLIB when you press Find lyrics.'
         : 'YouTube Music lyrics backend disabled.', 'globe');
     });
+    wireDiscover();
     renderFindStatus();
     $('btnSaveMeta')?.addEventListener('click', saveMetaFromForm);
     $('metaDetails')?.addEventListener('toggle', () => { const c = $('metaDetails'); c.classList.toggle('is-open', c.open); });
@@ -375,7 +379,7 @@
     document.addEventListener('keydown', handleKey);
 
     // Audio events
-    audioEl.addEventListener('play', () => { updateTransportButtons(); });
+    audioEl.addEventListener('play', () => { updateTransportButtons(); recordPlayed(activeTrack()); });
     audioEl.addEventListener('pause', () => { updateTransportButtons(); });
     audioEl.addEventListener('ended', onTrackEnded);
     audioEl.addEventListener('timeupdate', () => {

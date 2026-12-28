@@ -20,6 +20,16 @@ Sargam can **automatically find synced lyrics** from LRCLIB when a song arrives 
 node -e "const LF = require('./src/lyrics-finder'); console.log('LRCLIB_BASE:', LF.LRCLIB_BASE); console.log('hasUsableTitle:', LF.hasUsableTitle({title: 'Test', artist: 'Test'}));"
 ```
 
+## Discover: search, playlists, Liked Songs (Spotify-style)
+
+The Library sidebar has three views — **Tracks**, **Search**, **Playlists**:
+
+- **Search** (needs the YouTube Music backend below): search songs or playlists, play a song instantly (streamed through the backend's `/audio` proxy so analysis + the lyric film work on it), like it, or add it to a playlist. Opening a playlist result loads its tracks with Play-all / per-track play.
+- **Playlists**: create/delete your own playlists (persisted in `localStorage`), add the currently playing song or search results, remove items, and play in order via a play queue (Next/Prev/shuffle/repeat follow the queue). **Liked Songs** (♥ on any track card or search row) and **Recently Played** are built-in special playlists.
+- Streamed tracks start playing immediately while tempo/key/mood analysis and the lyrics lookup run in the background.
+
+Backend extras for this: `GET /search?q=&type=songs|playlists&limit=`, `GET /playlist?id=`, `GET /audio?videoId=` (Range-aware proxy resolving a fresh direct URL via yt-dlp, cached ~25 min; needs `yt-dlp` from `backend/requirements.txt`).
+
 ## On-device transcription (when a file has no lyrics)
 
 If a song arrives **without embedded lyrics, without an .lrc/.srt file, and LRCLIB finds nothing**, Sargam listens to the audio itself and writes the lyrics — with a timestamp for every word.
@@ -133,6 +143,7 @@ node tests/word-timing.test.js     # word tokenisation, estimated + exact (Enhan
 node tests/audio-transcribe.test.js # language hints, 30s chunk cores + boundary jitter, Whisper chunk -> Enhanced LRC round-trip (30 checks)
 node tests/ytmusic-finder.test.js  # YT Music backend client: URL building, response mapping, mock-fetch flows (8 checks)
 node tools/scenario-ytmusic.js     # headless-Chrome: reference song gets synced YT Music lyrics via local backend (6 checks)
+node tools/scenario-discover.js    # headless-Chrome: search -> stream/play -> like -> playlist -> queue (9 checks)
 node tools/scenario-transcribe.js  # headless-Chrome end-to-end: real Whisper transcription (incl. >30s multi-chunk), cancel, no-stall auto language (16 checks)
 node tools/probe-song.js <song>    # diagnostic: import timeline + audio structure for a real song file
 ```

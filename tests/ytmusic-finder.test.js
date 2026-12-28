@@ -11,9 +11,49 @@ const tests = [];
 function test(name, fn) { tests.push({ name: name, fn: fn }); }
 
 test('UMD: Node require exposes the SargamYtMusic API', () => {
-  for (const k of ['buildLyricsUrl', 'mapResponse', 'hasUsableTitle', 'trackDurationOf', 'findOnline']) {
+  for (const k of ['buildLyricsUrl', 'mapResponse', 'hasUsableTitle', 'trackDurationOf', 'findOnline', 'audioUrl', 'mapSearchResults', 'mapPlaylist', 'searchSongs', 'getPlaylistTracks']) {
     assert.strictEqual(typeof YTM[k], 'function', k);
   }
+});
+
+test('audioUrl: builds proxied stream URL', () => {
+  assert.strictEqual(YTM.audioUrl('http://127.0.0.1:8787/', 'SXWIeMZy2UY'), 'http://127.0.0.1:8787/audio?videoId=SXWIeMZy2UY');
+});
+
+test('mapSearchResults/mapPlaylist: normalise items, drop junk', () => {
+  const sr = YTM.mapSearchResults({ status: 'ok', results: [
+    { kind: 'song', videoId: 'abc123', title: 'Aeroplane', artist: 'Paal Dabba', album: 'Aeroplane', duration: 169, thumb: 'https://lh3.example/x.jpg' },
+    { kind: 'playlist', playlistId: 'VLPL1', browseId: null, title: 'Tamil Mix', artist: 'YouTube Music', duration: 'bad', thumb: '' },
+    null, 'junk'
+  ] });
+  assert.strictEqual(sr.status, 'ok');
+  assert.strictEqual(sr.results.length, 2);
+  assert.strictEqual(sr.results[0].duration, 169);
+  assert.strictEqual(sr.results[1].kind, 'playlist');
+  assert.strictEqual(sr.results[1].duration, null);
+  const pl = YTM.mapPlaylist({ status: 'ok', title: 'Album', tracks: [{ videoId: 'v1', title: 'One' }, { title: 'no video' }] });
+  assert.strictEqual(pl.tracks.length, 1);
+  assert.strictEqual(YTM.mapSearchResults({ status: 'error', error: 'boom' }).error, 'boom');
+  assert.strictEqual(YTM.mapPlaylist(null).status, 'error');
+});
+
+test('searchSongs/getPlaylistTracks: guards + mapped success via mock fetch', async () => {
+  let calls = 0;
+  const fetchFn = async (url) => {
+    calls++;
+    if (url.includes('/search?')) return { ok: true, status: 200, json: async () => ({ status: 'ok', results: [{ kind: 'song', videoId: 'v1', title: 'Aeroplane', artist: 'Paal Dabba', duration: 169 }] }) };
+    return { ok: true, status: 200, json: async () => ({ status: 'ok', title: 'Album', tracks: [{ videoId: 'v1', title: 'Aeroplane' }] }) };
+  };
+  assert.strictEqual((await YTM.searchSongs('', 'Aeroplane', { fetchFn })).status, 'error');
+  assert.strictEqual((await YTM.searchSongs('http://127.0.0.1:8787', '  ', { fetchFn })).status, 'error');
+  assert.strictEqual(calls, 0);
+  const s = await YTM.searchSongs('http://127.0.0.1:8787', 'Aeroplane Paal Dabba', { type: 'playlists', limit: 5, fetchFn });
+  assert.strictEqual(s.status, 'ok');
+  assert.strictEqual(s.results[0].videoId, 'v1');
+  const p = await YTM.getPlaylistTracks('http://127.0.0.1:8787', 'MPREabc', { fetchFn });
+  assert.strictEqual(p.status, 'ok');
+  assert.strictEqual(p.tracks[0].title, 'Aeroplane');
+  assert.strictEqual(calls, 2);
 });
 
 test('hasUsableTitle: real titles accepted, generic/missing rejected', () => {

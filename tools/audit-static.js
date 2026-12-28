@@ -28,7 +28,7 @@ const SRC = path.join(ROOT, 'src');
 const APP_DIR = path.join(SRC, 'app');
 const TEMPLATE = path.join(SRC, 'index.template.html');
 const LIBS = ['palettes.js', 'language-engine.js', 'audio-analysis.js', 'demo-tracks.js', 'demo-synth.js', 'film-renderer.js'];
-const APP_FILES = ['01-core.js', '02-player.js', '03-analysis.js', '04-lyrics.js', '05-import.js', '06-export.js', '07-ui.js', '08-boot.js'];
+const APP_FILES = ['01-core.js', '02-player.js', '03-analysis.js', '04-lyrics.js', '05-import.js', '06-export.js', '07-ui.js', '09-discover.js', '08-boot.js'];
 
 const JS_BUILTINS = new Set([
   'Array', 'ArrayBuffer', 'Atomics', 'BigInt', 'BigInt64Array', 'BigUint64Array', 'Boolean', 'DataView', 'Date', 'Error', 'EvalError',

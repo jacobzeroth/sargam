@@ -94,7 +94,19 @@
   async function decodeUploadedTrack(track) {
     const ctx = ensureAudioCtx();
     if (!ctx) throw new Error('Web Audio is not available in this browser.');
-    const buf = await track.file.arrayBuffer();
+    let buf;
+    if (track.file) {
+      buf = await track.file.arrayBuffer();
+    } else if (track.audioUrl) {
+      // Streamed tracks (YouTube Music via the backend /audio proxy): fetch
+      // the audio for analysis. The proxy serves CORS + Range, so this and
+      // the WebAudio playback graph both work on the remote URL.
+      const res = await fetch(track.audioUrl);
+      if (!res.ok) throw new Error('Could not load audio (HTTP ' + res.status + ')');
+      buf = await res.arrayBuffer();
+    } else {
+      throw new Error('No audio source for this track.');
+    }
     return await new Promise((resolve, reject) => {
       const p = ctx.decodeAudioData(buf, resolve, reject);
       if (p && p.then) p.then(resolve).catch(reject);
@@ -147,6 +159,37 @@
       return;
     }
 
+    if (track.source === 'ytmusic' && track.audioUrl && !track.ready) {
+      // Streamed tracks: start playback immediately and analyse in the
+      // background — fetching + decoding a whole remote file before the
+      // first note would make Play feel broken (tens of seconds).
+      audioEl.src = track.audioUrl; audioEl.dataset.trackId = id; audioEl.load();
+      state.duration = trackDuration(track);
+      if (opts.play) { ensureAudioGraph(); audioEl.play().catch(() => {}); }
+      async function runBgAnalysis() {
+        try {
+          const buf = await decodeUploadedTrack(track);
+          const an = AU.analyzeBuffer(buf);
+          track.analysis = an;
+          track.duration = (an && an.duration) || track.duration;
+          track.ready = true;
+          if (state.activeId === id) {
+            state.analysis = an;
+            state.duration = track.duration;
+            renderAnalysis(); drawWave(audioEl.currentTime || 0, state.duration); drawCover(audioEl.currentTime || 0, state.duration);
+          }
+          renderTrackList();
+        } catch (e) {
+          console.warn('Background analysis failed', e);
+          track.ready = true; // playback continues; analysis simply stays empty
+        }
+        // Playback started before analysis finished, so the usual
+        // post-select lyrics lookup may have been skipped — run it now.
+        if (global.maybeFindLyrics) { try { global.maybeFindLyrics(track); } catch (e) { /* ignore */ } }
+      }
+      runBgAnalysis();
+      return;
+    }
     showLoading(true, track.isDemo ? `Composing “${track.title}”…` : `Listening to “${track.title}”…`, track.isDemo ? 'Synthesising original audio & listening for tempo, key and mood' : 'Decoding audio on-device & measuring tempo, key and mood');
     await raf(); await sleep(40);
     try {

@@ -108,7 +108,33 @@
       <button class="filter-chip" data-filter="demos" role="tab">Originals <span id="countDemos">5</span></button>
       <button class="filter-chip" data-filter="uploads" role="tab">My imports <span id="countUploads">0</span></button>
     </div>
+    <div class="lib-tabs" id="libTabs" role="tablist" aria-label="Library views">
+      <button class="filter-chip is-active" data-libview="tracks" role="tab">Tracks</button>
+      <button class="filter-chip" data-libview="search" role="tab">Search</button>
+      <button class="filter-chip" data-libview="playlists" role="tab">Playlists</button>
+    </div>
     <div class="track-list" id="trackList" role="list"></div>
+    <section class="lib-panel" id="searchPanel" hidden aria-label="Search songs and playlists">
+      <div class="search-row">
+        <input id="txtSongSearch" type="search" placeholder="Search songs or playlists…" aria-label="Search YouTube Music">
+        <select id="selSearchType" aria-label="Search type"><option value="songs">Songs</option><option value="playlists">Playlists</option></select>
+        <button class="primary-btn sm" id="btnSongSearch" type="button">Search</button>
+      </div>
+      <p class="search-note" id="searchNote" role="status"></p>
+      <div id="searchResults"></div>
+    </section>
+    <section class="lib-panel" id="playlistsPanel" hidden aria-label="Playlists">
+      <div class="pl-create-row">
+        <input id="txtNewPlaylist" type="text" maxlength="60" placeholder="New playlist name" aria-label="New playlist name">
+        <button class="ghost-btn sm" id="btnNewPlaylist" type="button">Create</button>
+      </div>
+      <div class="pl-add-current">
+        <select id="selAddPlaylist" aria-label="Playlist for current song"></select>
+        <button class="ghost-btn sm" id="btnAddCurrent" type="button">Add current song</button>
+      </div>
+      <div id="playlistList"></div>
+      <div id="playlistDetail" hidden></div>
+    </section>
     <div class="library-foot">
       <span class="foot-icon"><svg><use href="#i-lock"/></svg></span>
       <span>Private by design. Every note is analysed on this device.</span>

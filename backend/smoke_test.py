@@ -56,6 +56,15 @@ def main():
     check("timed lines -> LRC timestamps", len(lines) == 2 and lines[0].startswith("[00:16.80]") and lines[1].startswith("[00:16.80]first"), lrc[:80].encode("ascii", "backslashreplace").decode())
     check("fmt_lrc centisecond rounding", server.fmt_lrc(4.3) == "04.30" or server.fmt_lrc(4.3) == "00:04.30", server.fmt_lrc(4.3))
 
+    # search/playlist normalisation (pure)
+    check("parse_duration_str", server.parse_duration_str("3:45") == 225 and server.parse_duration_str("1:02:03") == 3723 and server.parse_duration_str(90) == 90 and server.parse_duration_str("x") is None)
+    fake_song = {"resultType": "song", "videoId": "SXWIeMZy2UY", "title": "Aeroplane (From \"Think Indie\")", "artists": [{"name": "Paal Dabba"}], "album": {"name": "Aeroplane"}, "duration_seconds": 169, "thumbnails": [{"url": "https://lh3.example/a.jpg"}, {"url": "https://lh3.example/b.jpg"}]}
+    item = server.normalize_result(fake_song)
+    check("normalize_result song", item["kind"] == "song" and item["videoId"] == "SXWIeMZy2UY" and item["artist"] == "Paal Dabba" and item["duration"] == 169 and item["thumb"].endswith("b.jpg"), item)
+    fake_pl = {"resultType": "playlist", "playlistId": "VLPL123", "title": "Tamil Mix", "authors": [{"name": "YouTube Music"}], "thumbnails": [{"url": "https://lh3.example/p.jpg"}]}
+    item2 = server.normalize_result(fake_pl)
+    check("normalize_result playlist", item2["kind"] == "playlist" and item2["playlistId"] == "VLPL123" and item2["artist"] == "YouTube Music", item2)
+
     if live:
         svc = server.YtMusicService()
         res = svc.find("Aeroplane", "Paal Dabba", "", 18)
@@ -65,6 +74,12 @@ def main():
             check("live: videoId present", bool(res.get("videoId")), res.get("videoId"))
         miss = svc.find("Aeroplane", "Paal Dabba", "", 168)
         check("live: full song also found", miss.get("status") == "found", miss.get("status"))
+        found_search = svc.search("Aeroplane Paal Dabba", "songs", 10)
+        check("live: search returns the song", found_search.get("status") == "ok" and any(r.get("videoId") == "SXWIeMZy2UY" for r in found_search.get("results", [])), str(found_search.get("status")))
+        pl = svc.playlist("MPREb_scb61P6nIWZ")
+        check("live: album playlist tracks", pl.get("status") == "ok" and len(pl.get("tracks", [])) >= 1, pl.get("status"))
+        audio_url = svc.resolve_audio_url("SXWIeMZy2UY")
+        check("live: audio resolves to a direct URL", isinstance(audio_url, str) and audio_url.startswith("http"), str(audio_url)[:60])
 
     print("\n%d failures" % len(failures) if failures else "\nall smoke checks passed")
     return 1 if failures else 0
