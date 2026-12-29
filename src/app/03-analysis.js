@@ -61,6 +61,11 @@
   function renderNowMeta() { if (global.renderNowMeta) global.renderNowMeta(); }
   function ensureAudioCtx() { if (global.ensureAudioCtx) return global.ensureAudioCtx(); }
   function ensureAudioGraph() { if (global.ensureAudioGraph) return global.ensureAudioGraph(); }
+  function startAudio(reason) {
+    if (SargamApp.startAudio) return SargamApp.startAudio(reason);
+    ensureAudioGraph();
+    return audioEl.play().catch(() => {});
+  }
   function applyVolume(v, persist) { if (global.applyVolume) global.applyVolume(v, persist); }
   function totalDuration() { if (global.totalDuration) return global.totalDuration(); }
   function showEmptyStage() { if (global.showEmptyStage) global.showEmptyStage(); }
@@ -118,7 +123,7 @@
     if (!track) return;
     if (state.exporting) { toast('A render is in progress — cancel it before switching songs', 'alert', 'error'); return; }
     if (state.activeId === id && track.ready) {
-      if (opts.play) { ensureAudioGraph(); if (audioEl.paused) audioEl.play().catch(() => {}); }
+      if (opts.play && audioEl.paused) startAudio('select');
       if (window.innerWidth <= 1320) closeDrawers();
       return;
     }
@@ -155,7 +160,7 @@
       audioEl.playbackRate = SPEEDS[state.speedIdx]; applyVolume(state.volume, false); audioEl.muted = state.muted;
       state.duration = trackDuration(track);
       renderAnalysis(); drawWave(0, state.duration); drawCover(0, state.duration);
-      if (opts.play) { ensureAudioGraph(); audioEl.play().catch(() => {}); }
+      if (opts.play) startAudio('select');
       return;
     }
 
@@ -165,7 +170,7 @@
       // first note would make Play feel broken (tens of seconds).
       audioEl.src = track.audioUrl; audioEl.dataset.trackId = id; audioEl.load();
       state.duration = trackDuration(track);
-      if (opts.play) { ensureAudioGraph(); audioEl.play().catch(() => {}); }
+      if (opts.play) startAudio('select');
       async function runBgAnalysis() {
         try {
           const buf = await decodeUploadedTrack(track);
@@ -236,7 +241,7 @@
       updateMetaForm();
       try { audioEl.currentTime = 0; } catch (e) {}
       drawWave(0, state.duration); drawCover(0, state.duration);
-      if (opts.play) { ensureAudioGraph(); audioEl.play().catch(() => {}); }
+      if (opts.play) startAudio('select');
     } catch (err) {
       console.warn('Track load failed', err);
       if (token !== state.loadingToken) {

@@ -257,6 +257,10 @@ body.is-playing .play-btn::after { content: ''; position: absolute; inset: -5px;
 .play-btn .ico-pause { display: none; }
 body.is-playing .play-btn .ico-play { display: none; }
 body.is-playing .play-btn .ico-pause { display: block; }
+/* Autoplay was refused after a deferred start: pulse the Play button until the next tap starts audio. */
+body.needs-tap .play-btn::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--highlight); animation: playRing 1.3s ease-out infinite; pointer-events: none; }
+body.needs-tap .play-btn { box-shadow: 0 0 0 3px rgba(var(--highlight-rgb), .28), 0 10px 26px -8px rgba(var(--accent-rgb), .65); }
+@media (prefers-reduced-motion: reduce) { body.needs-tap .play-btn::before { animation: none; opacity: .85; } }
 .dock-tools { justify-self: end; display: flex; align-items: center; gap: 3px; min-width: 0; }
 .ico-mute { display: none; }
 body.is-muted .ico-vol { display: none; }

@@ -62,6 +62,7 @@
   function renderNowMeta() { if (global.renderNowMeta) global.renderNowMeta(); }
   function ensureAudioCtx() { if (global.ensureAudioCtx) return global.ensureAudioCtx(); }
   function ensureAudioGraph() { if (global.ensureAudioGraph) return global.ensureAudioGraph(); }
+  function startAudio(reason) { if (SargamApp.startAudio) return SargamApp.startAudio(reason); ensureAudioGraph(); return audioEl.play().catch(() => {}); }
   function applyVolume(v, persist) { if (global.applyVolume) global.applyVolume(v, persist); }
   function totalDuration() { if (global.totalDuration) return global.totalDuration(); }
   function showEmptyStage() { if (global.showEmptyStage) global.showEmptyStage(); }
@@ -389,7 +390,7 @@
       $('exportCanvas').style.visibility = 'visible'; $('previewFrame').classList.remove('is-result');
       syncExportUI(); drawRenderPoster();
       toast('Render cancelled — back to the music', 'check');
-      if (run.prev.playing) { ensureAudioGraph(); audioEl.play().catch(() => {}); }
+      if (run.prev.playing) startAudio('auto');
       return;
     }
     if (run.failReason) {

@@ -290,6 +290,10 @@ body.is-playing .play-btn::after { content: ''; position: absolute; inset: -5px;
 .play-btn .ico-pause { display: none; }
 body.is-playing .play-btn .ico-play { display: none; }
 body.is-playing .play-btn .ico-pause { display: block; }
+/* Autoplay was refused after a deferred start: pulse the Play button until the next tap starts audio. */
+body.needs-tap .play-btn::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--highlight); animation: playRing 1.3s ease-out infinite; pointer-events: none; }
+body.needs-tap .play-btn { box-shadow: 0 0 0 3px rgba(var(--highlight-rgb), .28), 0 10px 26px -8px rgba(var(--accent-rgb), .65); }
+@media (prefers-reduced-motion: reduce) { body.needs-tap .play-btn::before { animation: none; opacity: .85; } }
 .dock-tools { justify-self: end; display: flex; align-items: center; gap: 3px; min-width: 0; }
 .ico-mute { display: none; }
 body.is-muted .ico-vol { display: none; }
@@ -11524,6 +11528,68 @@ body.is-light .ad-slot { background: rgba(40, 28, 16, .035); }
     if (ctx && ctx.state === 'suspended') { ctx.resume().catch(() => {}); }
     return ctx;
   }
+
+  /* ── Starting playback (autoplay-policy safe) ──
+     Browsers only let an audio element start with sound from inside a user gesture.
+     Work that finishes after the tap (composing a demo, analysing an import, auto-
+     advance, repeat-one) can therefore be refused with NotAllowedError, and a tap
+     that interrupts a pending play() rejects with AbortError. startAudio() is the
+     single entry point for playback: it tries play(), ignores AbortError, and on
+     NotAllowedError arms the next real tap anywhere on the page to start playback
+     instead of failing silently or mislabelling every rejection as "blocked". */
+  let pendingGesturePlay = false;
+  let playSeq = 0, pendingPlaySeq = 0;
+  const ARM_MESSAGES = {
+    select: '<b>Track ready.</b> Tap anywhere to start playback.',
+    auto: '<b>Tap anywhere to keep the music playing.</b>',
+    user: '<b>Tap once more to start playback.</b>'
+  };
+  function armGesturePlay(reason) {
+    const already = pendingGesturePlay;
+    pendingGesturePlay = true;
+    if (document.body) document.body.classList.add('needs-tap');
+    if (!already || reason === 'select') toast(ARM_MESSAGES[reason] || ARM_MESSAGES.user, 'info');
+  }
+  function clearGesturePlay() {
+    if (!pendingGesturePlay) return;
+    pendingGesturePlay = false;
+    if (document.body) document.body.classList.remove('needs-tap');
+  }
+  function startAudio(reason) {
+    const t = activeTrack();
+    if (!t || (!t.audioUrl && !audioEl.src)) return Promise.resolve(false);
+    ensureAudioGraph();
+    let p;
+    const seq = ++playSeq; pendingPlaySeq = seq;
+    try { p = audioEl.play(); } catch (err) { p = Promise.reject(err); }
+    return Promise.resolve(p).then(() => {
+      if (pendingPlaySeq === seq) pendingPlaySeq = 0;
+      clearGesturePlay();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return true;
+    }).catch((err) => {
+      if (pendingPlaySeq === seq) pendingPlaySeq = 0;
+      const name = (err && err.name) || '';
+      if (name === 'AbortError') return false; // superseded by pause() or a new load — not a failure
+      if (name === 'NotAllowedError') { armGesturePlay(reason); return false; }
+      console.warn('Playback failed', err);
+      toast("<b>Couldn't play this audio.</b> " + (name === 'NotSupportedError' ? 'This browser cannot play the file.' : 'Pause and press play again, or reload the track.'), 'alert', 'error');
+      return false;
+    });
+  }
+  function onGesturePlay(e) {
+    if (!pendingGesturePlay) return;
+    const tgt = e.target;
+    // Controls that run their own playback logic inside their click handler.
+    if (tgt && tgt.closest && tgt.closest('#btnPlay, #btnPrev, #btnNext, .track-card, [data-play], [data-plplay]')) { clearGesturePlay(); return; }
+    if (state.loading) return; // the loading track calls startAudio() itself when it is ready
+    startAudio('gesture');
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('pointerdown', onGesturePlay, true);
+    document.addEventListener('click', onGesturePlay, true);
+  }
+
   function updateAudioFrame() {
     const f = state.audioFrame;
     if (analyser && !audioEl.paused && !audioEl.ended) {
@@ -11567,17 +11633,15 @@ body.is-light .ad-slot { background: rgba(40, 28, 16, .035); }
     if (exportLocked()) { toast('Render in progress — playback is locked until it finishes.', 'film'); return; }
     if (state.loading) { toast('Still composing the track — one moment…'); return; }
     if (!t.audioUrl && !audioEl.src) { toast('No audio loaded yet'); return; }
-    ensureAudioGraph();
-    if (audioEl.paused) {
-      audioEl.play().then(() => { if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {}); }).catch((err) => {
-        console.warn(err); toast('Playback was blocked by the browser. Press play once more.', 'alert', 'error');
-      });
-    } else audioEl.pause();
+    if (audioEl.paused) startAudio('user');
+    // A second tap while the first play() is still starting (common on slow phones)
+    // must not pause and abort it — just let playback begin.
+    else if (!(pendingPlaySeq && audioEl.currentTime < 0.05)) audioEl.pause();
   }
   function playRelative(step, opts = {}) {
     const list = state.tracks;
     if (!list.length) return false;
-    if (opts.auto && opts.repeatOne) { seek(0); togglePlay(); return true; }
+    if (opts.auto && opts.repeatOne) { seek(0); startAudio('auto'); return true; }
     // Active playlist queue (09-discover) takes precedence over library order.
     const q = state.queue;
     if (q && q.items && q.items.length && step !== 0) {
@@ -11614,7 +11678,7 @@ body.is-light .ad-slot { background: rgba(40, 28, 16, .035); }
   function onTrackEnded() {
     if (state.exporting) return;
     const playedRepeatOne = state.repeat === 2;
-    if (playedRepeatOne) { seek(0); togglePlay(); return; }
+    if (playedRepeatOne) { seek(0); startAudio('auto'); return; }
     const ok = playRelative(1, { auto: true, repeatOne: false });
     if (!ok) { document.body.classList.remove('is-playing'); state.playing = false; }
     updateTransportButtons();
@@ -11997,6 +12061,9 @@ body.is-light .ad-slot { background: rgba(40, 28, 16, .035); }
   /* ── Exports ── */
   global.SargamApp = global.SargamApp || {};
   global.SargamApp.togglePlay = togglePlay;
+  global.SargamApp.startAudio = startAudio;
+  global.SargamApp.armGesturePlay = armGesturePlay;
+  global.SargamApp.clearGesturePlay = clearGesturePlay;
   global.SargamApp.playRelative = playRelative;
   global.SargamApp.onTrackEnded = onTrackEnded;
   global.SargamApp.cycleRepeat = cycleRepeat;
@@ -12123,6 +12190,11 @@ body.is-light .ad-slot { background: rgba(40, 28, 16, .035); }
   function renderNowMeta() { if (global.renderNowMeta) global.renderNowMeta(); }
   function ensureAudioCtx() { if (global.ensureAudioCtx) return global.ensureAudioCtx(); }
   function ensureAudioGraph() { if (global.ensureAudioGraph) return global.ensureAudioGraph(); }
+  function startAudio(reason) {
+    if (SargamApp.startAudio) return SargamApp.startAudio(reason);
+    ensureAudioGraph();
+    return audioEl.play().catch(() => {});
+  }
   function applyVolume(v, persist) { if (global.applyVolume) global.applyVolume(v, persist); }
   function totalDuration() { if (global.totalDuration) return global.totalDuration(); }
   function showEmptyStage() { if (global.showEmptyStage) global.showEmptyStage(); }
@@ -12180,7 +12252,7 @@ body.is-light .ad-slot { background: rgba(40, 28, 16, .035); }
     if (!track) return;
     if (state.exporting) { toast('A render is in progress — cancel it before switching songs', 'alert', 'error'); return; }
     if (state.activeId === id && track.ready) {
-      if (opts.play) { ensureAudioGraph(); if (audioEl.paused) audioEl.play().catch(() => {}); }
+      if (opts.play && audioEl.paused) startAudio('select');
       if (window.innerWidth <= 1320) closeDrawers();
       return;
     }
@@ -12217,7 +12289,7 @@ body.is-light .ad-slot { background: rgba(40, 28, 16, .035); }
       audioEl.playbackRate = SPEEDS[state.speedIdx]; applyVolume(state.volume, false); audioEl.muted = state.muted;
       state.duration = trackDuration(track);
       renderAnalysis(); drawWave(0, state.duration); drawCover(0, state.duration);
-      if (opts.play) { ensureAudioGraph(); audioEl.play().catch(() => {}); }
+      if (opts.play) startAudio('select');
       return;
     }
 
@@ -12227,7 +12299,7 @@ body.is-light .ad-slot { background: rgba(40, 28, 16, .035); }
       // first note would make Play feel broken (tens of seconds).
       audioEl.src = track.audioUrl; audioEl.dataset.trackId = id; audioEl.load();
       state.duration = trackDuration(track);
-      if (opts.play) { ensureAudioGraph(); audioEl.play().catch(() => {}); }
+      if (opts.play) startAudio('select');
       async function runBgAnalysis() {
         try {
           const buf = await decodeUploadedTrack(track);
@@ -12298,7 +12370,7 @@ body.is-light .ad-slot { background: rgba(40, 28, 16, .035); }
       updateMetaForm();
       try { audioEl.currentTime = 0; } catch (e) {}
       drawWave(0, state.duration); drawCover(0, state.duration);
-      if (opts.play) { ensureAudioGraph(); audioEl.play().catch(() => {}); }
+      if (opts.play) startAudio('select');
     } catch (err) {
       console.warn('Track load failed', err);
       if (token !== state.loadingToken) {
@@ -14257,6 +14329,7 @@ body.is-light .ad-slot { background: rgba(40, 28, 16, .035); }
   function renderNowMeta() { if (global.renderNowMeta) global.renderNowMeta(); }
   function ensureAudioCtx() { if (global.ensureAudioCtx) return global.ensureAudioCtx(); }
   function ensureAudioGraph() { if (global.ensureAudioGraph) return global.ensureAudioGraph(); }
+  function startAudio(reason) { if (SargamApp.startAudio) return SargamApp.startAudio(reason); ensureAudioGraph(); return audioEl.play().catch(() => {}); }
   function applyVolume(v, persist) { if (global.applyVolume) global.applyVolume(v, persist); }
   function totalDuration() { if (global.totalDuration) return global.totalDuration(); }
   function showEmptyStage() { if (global.showEmptyStage) global.showEmptyStage(); }
@@ -14584,7 +14657,7 @@ body.is-light .ad-slot { background: rgba(40, 28, 16, .035); }
       $('exportCanvas').style.visibility = 'visible'; $('previewFrame').classList.remove('is-result');
       syncExportUI(); drawRenderPoster();
       toast('Render cancelled — back to the music', 'check');
-      if (run.prev.playing) { ensureAudioGraph(); audioEl.play().catch(() => {}); }
+      if (run.prev.playing) startAudio('auto');
       return;
     }
     if (run.failReason) {

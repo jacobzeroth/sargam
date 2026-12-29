@@ -86,6 +86,68 @@
     if (ctx && ctx.state === 'suspended') { ctx.resume().catch(() => {}); }
     return ctx;
   }
+
+  /* ── Starting playback (autoplay-policy safe) ──
+     Browsers only let an audio element start with sound from inside a user gesture.
+     Work that finishes after the tap (composing a demo, analysing an import, auto-
+     advance, repeat-one) can therefore be refused with NotAllowedError, and a tap
+     that interrupts a pending play() rejects with AbortError. startAudio() is the
+     single entry point for playback: it tries play(), ignores AbortError, and on
+     NotAllowedError arms the next real tap anywhere on the page to start playback
+     instead of failing silently or mislabelling every rejection as "blocked". */
+  let pendingGesturePlay = false;
+  let playSeq = 0, pendingPlaySeq = 0;
+  const ARM_MESSAGES = {
+    select: '<b>Track ready.</b> Tap anywhere to start playback.',
+    auto: '<b>Tap anywhere to keep the music playing.</b>',
+    user: '<b>Tap once more to start playback.</b>'
+  };
+  function armGesturePlay(reason) {
+    const already = pendingGesturePlay;
+    pendingGesturePlay = true;
+    if (document.body) document.body.classList.add('needs-tap');
+    if (!already || reason === 'select') toast(ARM_MESSAGES[reason] || ARM_MESSAGES.user, 'info');
+  }
+  function clearGesturePlay() {
+    if (!pendingGesturePlay) return;
+    pendingGesturePlay = false;
+    if (document.body) document.body.classList.remove('needs-tap');
+  }
+  function startAudio(reason) {
+    const t = activeTrack();
+    if (!t || (!t.audioUrl && !audioEl.src)) return Promise.resolve(false);
+    ensureAudioGraph();
+    let p;
+    const seq = ++playSeq; pendingPlaySeq = seq;
+    try { p = audioEl.play(); } catch (err) { p = Promise.reject(err); }
+    return Promise.resolve(p).then(() => {
+      if (pendingPlaySeq === seq) pendingPlaySeq = 0;
+      clearGesturePlay();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return true;
+    }).catch((err) => {
+      if (pendingPlaySeq === seq) pendingPlaySeq = 0;
+      const name = (err && err.name) || '';
+      if (name === 'AbortError') return false; // superseded by pause() or a new load — not a failure
+      if (name === 'NotAllowedError') { armGesturePlay(reason); return false; }
+      console.warn('Playback failed', err);
+      toast("<b>Couldn't play this audio.</b> " + (name === 'NotSupportedError' ? 'This browser cannot play the file.' : 'Pause and press play again, or reload the track.'), 'alert', 'error');
+      return false;
+    });
+  }
+  function onGesturePlay(e) {
+    if (!pendingGesturePlay) return;
+    const tgt = e.target;
+    // Controls that run their own playback logic inside their click handler.
+    if (tgt && tgt.closest && tgt.closest('#btnPlay, #btnPrev, #btnNext, .track-card, [data-play], [data-plplay]')) { clearGesturePlay(); return; }
+    if (state.loading) return; // the loading track calls startAudio() itself when it is ready
+    startAudio('gesture');
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('pointerdown', onGesturePlay, true);
+    document.addEventListener('click', onGesturePlay, true);
+  }
+
   function updateAudioFrame() {
     const f = state.audioFrame;
     if (analyser && !audioEl.paused && !audioEl.ended) {
@@ -129,17 +191,15 @@
     if (exportLocked()) { toast('Render in progress — playback is locked until it finishes.', 'film'); return; }
     if (state.loading) { toast('Still composing the track — one moment…'); return; }
     if (!t.audioUrl && !audioEl.src) { toast('No audio loaded yet'); return; }
-    ensureAudioGraph();
-    if (audioEl.paused) {
-      audioEl.play().then(() => { if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {}); }).catch((err) => {
-        console.warn(err); toast('Playback was blocked by the browser. Press play once more.', 'alert', 'error');
-      });
-    } else audioEl.pause();
+    if (audioEl.paused) startAudio('user');
+    // A second tap while the first play() is still starting (common on slow phones)
+    // must not pause and abort it — just let playback begin.
+    else if (!(pendingPlaySeq && audioEl.currentTime < 0.05)) audioEl.pause();
   }
   function playRelative(step, opts = {}) {
     const list = state.tracks;
     if (!list.length) return false;
-    if (opts.auto && opts.repeatOne) { seek(0); togglePlay(); return true; }
+    if (opts.auto && opts.repeatOne) { seek(0); startAudio('auto'); return true; }
     // Active playlist queue (09-discover) takes precedence over library order.
     const q = state.queue;
     if (q && q.items && q.items.length && step !== 0) {
@@ -176,7 +236,7 @@
   function onTrackEnded() {
     if (state.exporting) return;
     const playedRepeatOne = state.repeat === 2;
-    if (playedRepeatOne) { seek(0); togglePlay(); return; }
+    if (playedRepeatOne) { seek(0); startAudio('auto'); return; }
     const ok = playRelative(1, { auto: true, repeatOne: false });
     if (!ok) { document.body.classList.remove('is-playing'); state.playing = false; }
     updateTransportButtons();
@@ -559,6 +619,9 @@
   /* ── Exports ── */
   global.SargamApp = global.SargamApp || {};
   global.SargamApp.togglePlay = togglePlay;
+  global.SargamApp.startAudio = startAudio;
+  global.SargamApp.armGesturePlay = armGesturePlay;
+  global.SargamApp.clearGesturePlay = clearGesturePlay;
   global.SargamApp.playRelative = playRelative;
   global.SargamApp.onTrackEnded = onTrackEnded;
   global.SargamApp.cycleRepeat = cycleRepeat;
