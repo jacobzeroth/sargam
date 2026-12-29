@@ -1,6 +1,6 @@
 # Sargam — Lyric Film Studio
 
-A self-contained lyric-video studio that runs entirely in the browser. Use it online at **<https://sargam-lyric-film.vercel.app/>** (also mirrored on GitHub Pages), or open `index.html` (or the single-file `sargam.html` one level up) — no install. Everything (fonts, audio synthesis, analysis, rendering) is inlined into one HTML file. Your audio is never uploaded: the only network calls are the optional LRCLIB lyrics lookup, the shared YouTube Music backend for search/lyrics/streaming (connected by default), a one-time lazy download of the Whisper speech model for on-device transcription, and Google ads when enabled (see below).
+A self-contained lyric-video studio that runs entirely in the browser. Use it online at **<https://sargam-lyric-film.vercel.app/>** (installable as a PWA, and packaged for Android / Google Play — see "Android app & Google Play" below), or open `index.html` (or the single-file `sargam.html` one level up) — no install. Everything (fonts, audio synthesis, analysis, rendering) is inlined into one HTML file. Your audio is never uploaded: the only network calls are the optional LRCLIB lyrics lookup, the shared YouTube Music backend for search/lyrics/streaming (connected by default), a one-time lazy download of the Whisper speech model for on-device transcription, and Google ads when enabled (see below).
 
 ## Auto lyrics finder + word-level karaoke
 
@@ -77,7 +77,7 @@ Edge notes: YouTube intermittently throttles datacenter egress IPs (403/404 wind
 
 ## Use online
 
-- **Standalone site (Vercel, recommended)**: **<https://sargam-lyric-film.vercel.app/>** — the public site for everyone. Deployed from this repo with `vercel.json` (`buildCommand: node build.mjs --vercel`, `outputDirectory: public`, `installCommand` overridden so Vercel skips the Python `requirements.txt`). Only the built site is served: `index.html`, `privacy.html`, `robots.txt`, `sitemap.xml`, `ads.txt` — no source files. To deploy or update: `npx vercel deploy --prod --yes --project sargam-lyric-film` from the repo root (needs a logged-in Vercel CLI; the project is already linked). Production deploys alias to the URL above.
+- **Standalone site (Vercel, recommended)**: **<https://sargam-lyric-film.vercel.app/>** — the public site for everyone. Deployed from this repo with `vercel.json` (`buildCommand: node build.mjs --vercel`, `outputDirectory: public`, `installCommand` overridden so Vercel skips the Python `requirements.txt`). Only the built site is served: `index.html`, `privacy.html`, `manifest.webmanifest`, `sw.js`, `icons/`, `.well-known/assetlinks.json`, `robots.txt`, `sitemap.xml`, `og.jpg`, and `ads.txt` when configured — no source files. To deploy or update: `npx vercel deploy --prod --yes --project sargam-lyric-film` from the repo root (needs a logged-in Vercel CLI; the project is already linked). Production deploys alias to the URL above.
 - **App (static mirror, GitHub Pages)**: <https://jacobzeroth.github.io/sargam/> (served from `index.html` on `main`). After changing the app: `node build.mjs`, commit `index.html` (+ `privacy.html`), push — Pages redeploys automatically.
 - **Backend (already deployed)**: the shared edge backend runs at <https://sargam-ytmusic-backend.bookforge-sync.workers.dev> and is the app's built-in default, so online users need no setup at all. Redeploy/update it anytime with `cd backend/worker && wrangler deploy` (needs a logged-in Cloudflare account; free plan is enough). The identical handler also deploys to Supabase Edge Functions (`supabase functions deploy sargam`) if you prefer that host — Supabase is **not** required for the site or the backend as shipped.
 - **Backend (Python alternative)**: deploy `backend/` to any Python host (it binds `0.0.0.0:$PORT` automatically when `PORT` is set):
@@ -85,6 +85,43 @@ Edge notes: YouTube intermittently throttles datacenter egress IPs (403/404 wind
   - **Railway / Fly / VPS**: root directory `backend/` (includes a `Dockerfile`), start command `python server.py`.
   Then either paste its URL into the app's backend field or share `https://jacobzeroth.github.io/sargam/?backend=<your-backend-url>` — whoever opens that link is connected with zero setup (persisted in their browser; overridable/clearable in the Lyrics panel).
   Note: a public backend URL lets anyone who knows it fetch lyrics/search/audio streams (no keys — low risk), so keep the URL unlisted, or put the host behind its own auth if you share it widely.
+
+## Android app & Google Play
+
+Sargam is also packaged as a **Trusted Web Activity** for Android: the same live site, full-screen, with a launcher icon and splash screen, installable from Google Play as `app.sargam.lyricfilm`.
+
+**Status:** PWA layer is live, and a signed App Bundle + APK are built and verified. **The app has not been uploaded or submitted to Google Play** — that requires your Play Console developer account (see the steps below).
+
+| Item | Where |
+|---|---|
+| Upload this to Play | `store/release/sargam-1.0.0.aab` (signed, 2.0 MB) |
+| Sideload on a test phone | `store/release/sargam-1.0.0.apk` (signed, 1.9 MB) |
+| Store listing pack (copy, assets, form answers) | `store/listing.md` |
+| Store images | `store/play-icon-512.png`, `store/feature-graphic-1024x500.jpg`, `store/screenshots/01…05-*.jpg` (1080×1920) |
+| TWA project + build/version-bump guide | `android/README.md`, `android/twa/` |
+| Upload keystore **(local only, git-ignored — back it up)** | `android/keystore/sargam-upload.keystore` + `keystore-password.txt`, alias `sargam` |
+
+App facts: package `app.sargam.lyricfilm`, version `1.0.0` (versionCode `1`), minSdk 24, targetSdk/compileSdk 36, host `sargam-lyric-film.vercel.app`, launcher name `Sargam`. Built with Bubblewrap 1.28.1 (Gradle 8.11.1, AGP 8.9.1, androidx.browser TWA). The upload certificate SHA-256 is `37:5E:99:69:5F:16:D6:CE:F4:6C:23:D0:E2:35:9D:42:8A:BF:BB:F2:5F:08:71:24:9B:BA:13:84:8A:F8:F0:F3`.
+
+### PWA layer (already live)
+
+- `manifest.webmanifest` — standalone display, `#0B0907` theme/background, 11 icons (incl. maskable) in `icons/`
+- `sw.js` — caches only the app shell and static assets (network-first navigation, cache-first icons/manifest/privacy); never caches API calls, audio streams, Whisper model files or ads
+- `src/app/11-pwa.js` — registers the service worker on HTTPS top-level pages only, silently skipped elsewhere (e.g. `file://`)
+- `/.well-known/assetlinks.json` — Digital Asset Links tying `app.sargam.lyricfilm` to the signing certificate. Currently lists the **upload key** fingerprint; after the first Play upload, add the **Play App Signing key** fingerprint (Console → Test and release → Setup → App integrity → App signing key certificate) to `sha256_cert_fingerprints`, run `node build.mjs`, redeploy Vercel. Without that step Android 12+ cannot verify the TWA and opens a Custom Tab with the URL bar.
+
+### Publish to Google Play — steps only you can do
+
+1. **Developer account:** create/verify one at <https://play.google.com/console> (one-time US$25). New personal accounts must verify identity, and apps need a closed test before production.
+2. **Create the app:** name `Sargam — Lyric Film Studio`, default language, **Application**, **Free**, not a game, accept the developer programme policies.
+3. **Upload the bundle:** Test and release → Testing → Internal testing (or Closed testing) → Create new release → upload `store/release/sargam-1.0.0.aab`. Keep Play App Signing enabled (default). Add the release notes from `store/listing.md`.
+4. **Add testers and roll out the test track** (yourself + at least 12 testers for a new personal account).
+5. **Fix TWA verification:** copy the app signing key SHA-256 from App integrity and add it to `src/static/.well-known/assetlinks.json`, rebuild + redeploy as described above. (Or choose "Export and upload a key" in App integrity and upload a copy of `sargam-upload.keystore` to make it the app signing key — then the existing fingerprint already matches.)
+6. **Store listing:** paste the title, short and full descriptions from `store/listing.md`; upload the icon, feature graphic and 5 phone screenshots; set the privacy policy URL `https://sargam-lyric-film.vercel.app/privacy`; add your support email.
+7. **App content forms:** follow the suggested answers in `store/listing.md` — ads: **No** (until AdSense is configured), app access: no login, content rating questionnaire, target audience 13+, Data safety. If you turn AdSense on before submitting, change the ads and Data safety answers as noted in `store/listing.md`.
+8. **Closed test → production:** for new personal developer accounts, run a closed test with **at least 12 testers opted in for 14 continuous days**, then apply for production access. Fill the "how testers used the app" notes with real feedback. Once approved, promote the bundle to Production. First review can take several days.
+
+Build/version-bump commands, Windows/Bubblewrap workarounds, and keystore backup guidance are in **`android/README.md`**. Never commit `android/keystore/`.
 
 ## Google Ads (AdSense)
 
@@ -170,7 +207,7 @@ node build.mjs            # writes ..\sargam.html, .\index.html, .\privacy.html 
 node tools/check-build.js # syntax-checks the inlined script
 ```
 
-`build.mjs` is portable: it builds relative to its own folder and writes `sargam.html` next to that folder (override with the `SARGAM_OUT` environment variable). It always regenerates **`public/`** (the Vercel `outputDirectory`): `index.html`, `privacy.html`, `robots.txt`, `sitemap.xml`, and `ads.txt` when AdSense is configured. `public/` and `.vercel/` are git-ignored.
+`build.mjs` is portable: it builds relative to its own folder and writes `sargam.html` next to that folder (override with the `SARGAM_OUT` environment variable). It always regenerates **`public/`** (the Vercel `outputDirectory`): `index.html`, `privacy.html`, `robots.txt`, `sitemap.xml`, `og.jpg`, plus every file under `src/static/` (`manifest.webmanifest`, `sw.js`, `icons/`, `.well-known/assetlinks.json`), and `ads.txt` when AdSense is configured. `public/` and `.vercel/` are git-ignored.
 
 ## Tests
 
@@ -212,10 +249,12 @@ sargam/
   build.mjs             # single-file + static-site build script
   backend/              # YouTube Music backend: edge/handler.js (shipped, Cloudflare Worker + Supabase wrapper), worker/, python server.py (local/self-host)
   supabase/functions/   # Supabase Edge Function wrapper for the shared edge handler
+  store/                # Google Play listing pack: listing.md, icon, feature graphic, screenshots, release/sargam-1.0.0.aab + .apk
+  android/              # TWA project (Bubblewrap) + android/README.md; android/keystore/ is git-ignored
   src/
     index.template.html
     privacy.html        # privacy policy source
-    static/             # robots.txt, sitemap.xml copied into public/
+    static/             # PWA files (manifest.webmanifest, sw.js, icons/, .well-known/assetlinks.json), robots.txt, sitemap.xml, og.jpg — copied into public/
     styles*.css         # incl. styles-ads.css (ad slots, hidden until configured)
     palettes.js         # 88 palettes
     language-engine.js  # script detection, romanization, translation helpers
@@ -229,6 +268,7 @@ sargam/
     film-renderer.js    # canvas lyric-film renderer + camera keyframes
     app/01-core.js … 08-boot.js
     app/10-ads.js       # optional Google AdSense slots (lazy, only when configured)
+    app/11-pwa.js       # service-worker registration (HTTPS top-level pages only)
   assets/fonts/         # woff2 fonts (inlined at build time)
   tests/                # dependency-free Node contract tests
   tools/                # CDP scenarios, audits, reports

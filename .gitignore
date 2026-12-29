@@ -16,3 +16,16 @@ backend/worker/.wrangler/
 # Vercel build output & CLI state
 public/
 .vercel/
+
+# Android / Play Store: secrets and build outputs stay local; the TWA project source is tracked.
+# NEVER commit the keystore or its password file — back them up somewhere safe.
+android/keystore/
+android/twa/.gradle/
+android/twa/build/
+android/twa/app/build/
+android/twa/local.properties
+android/twa/app-release-*
+android/twa/app/release/
+*.jks
+*.keystore
+*.idsig

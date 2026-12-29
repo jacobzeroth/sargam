@@ -79,6 +79,7 @@ function readModules() {
     'app/09-discover.js',
     'app/08-boot.js',
     'app/10-ads.js',
+    'app/11-pwa.js',
   ];
   let out = '';
   for (const f of order) {

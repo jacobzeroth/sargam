@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.sargam.lyricfilm",
+      "sha256_cert_fingerprints": [
+        "37:5E:99:69:5F:16:D6:CE:F4:6C:23:D0:E2:35:9D:42:8A:BF:BB:F2:5F:08:71:24:9B:BA:13:84:8A:F8:F0:F3"
+      ]
+    }
+  }
+]

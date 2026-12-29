@@ -316,7 +316,7 @@
     const backend = String(state.ytMusicBackend || '').trim();
     if (!backend || !id) return;
     if (note) note.textContent = 'Loading playlist…';
-    const res = await YTM.getPlaylistTracks(backend, id, { timeoutMs: 20000 });
+    const res = await YTM.getPlaylistTracks(backend, id, { timeoutMs: 45000 });
     if (!res || res.status !== 'ok') {
       if (note) note.textContent = 'Could not load that playlist' + (res && res.error ? ' (' + res.error + ')' : '') + '.';
       return;
@@ -342,7 +342,7 @@
     searching = true;
     openPl = null;
     if (note) note.textContent = 'Searching YouTube Music…';
-    const res = await YTM.searchSongs(backend, q, { type: type, limit: 20, timeoutMs: 20000 });
+    const res = await YTM.searchSongs(backend, q, { type: type, limit: 20, timeoutMs: 45000 });
     searching = false;
     if (!res || res.status !== 'ok') {
       if (note) note.textContent = 'Search failed' + (res && res.error ? ' (' + res.error + ')' : '') + '. Is the backend running?';
