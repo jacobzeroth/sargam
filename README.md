@@ -1,6 +1,6 @@
 # Sargam — Lyric Film Studio
 
-A self-contained lyric-video studio that runs entirely in the browser. Open `index.html` (or the single-file `sargam.html` one level up) — no server, no install. Everything (fonts, audio synthesis, analysis, rendering) is inlined into one HTML file. Your audio is never uploaded: the only network calls are the optional LRCLIB lyrics lookup and a one-time, lazy download of the Whisper speech model for on-device transcription (see below).
+A self-contained lyric-video studio that runs entirely in the browser. Use it online at **<https://sargam-lyric-film.vercel.app/>** (also mirrored on GitHub Pages), or open `index.html` (or the single-file `sargam.html` one level up) — no install. Everything (fonts, audio synthesis, analysis, rendering) is inlined into one HTML file. Your audio is never uploaded: the only network calls are the optional LRCLIB lyrics lookup, the shared YouTube Music backend for search/lyrics/streaming (connected by default), a one-time lazy download of the Whisper speech model for on-device transcription, and Google ads when enabled (see below).
 
 ## Auto lyrics finder + word-level karaoke
 
@@ -77,17 +77,51 @@ Edge notes: YouTube intermittently throttles datacenter egress IPs (403/404 wind
 
 ## Use online
 
-- **App (static)**: live via GitHub Pages at <https://jacobzeroth.github.io/sargam/> (served from `index.html` on `main`). After changing the app: `node build.mjs`, commit `index.html`, push — Pages redeploys automatically.
-- **Backend (already deployed)**: the shared edge backend runs at <https://sargam-ytmusic-backend.bookforge-sync.workers.dev> and is the app's built-in default, so online users need no setup at all. Redeploy/update it anytime with `cd backend/worker && wrangler deploy` (needs a logged-in Cloudflare account; free plan is enough). The identical handler also deploys to Supabase Edge Functions (`supabase functions deploy sargam`) if you prefer that host.
+- **Standalone site (Vercel, recommended)**: **<https://sargam-lyric-film.vercel.app/>** — the public site for everyone. Deployed from this repo with `vercel.json` (`buildCommand: node build.mjs --vercel`, `outputDirectory: public`, `installCommand` overridden so Vercel skips the Python `requirements.txt`). Only the built site is served: `index.html`, `privacy.html`, `robots.txt`, `sitemap.xml`, `ads.txt` — no source files. To deploy or update: `npx vercel deploy --prod --yes --project sargam-lyric-film` from the repo root (needs a logged-in Vercel CLI; the project is already linked). Production deploys alias to the URL above.
+- **App (static mirror, GitHub Pages)**: <https://jacobzeroth.github.io/sargam/> (served from `index.html` on `main`). After changing the app: `node build.mjs`, commit `index.html` (+ `privacy.html`), push — Pages redeploys automatically.
+- **Backend (already deployed)**: the shared edge backend runs at <https://sargam-ytmusic-backend.bookforge-sync.workers.dev> and is the app's built-in default, so online users need no setup at all. Redeploy/update it anytime with `cd backend/worker && wrangler deploy` (needs a logged-in Cloudflare account; free plan is enough). The identical handler also deploys to Supabase Edge Functions (`supabase functions deploy sargam`) if you prefer that host — Supabase is **not** required for the site or the backend as shipped.
 - **Backend (Python alternative)**: deploy `backend/` to any Python host (it binds `0.0.0.0:$PORT` automatically when `PORT` is set):
   - **Render (Blueprint)**: New + → Blueprint → pick this repo → Apply (uses `render.yaml`, free plan; it sleeps when idle, so the first call after a pause can take ~30–60 s to wake).
   - **Railway / Fly / VPS**: root directory `backend/` (includes a `Dockerfile`), start command `python server.py`.
   Then either paste its URL into the app's backend field or share `https://jacobzeroth.github.io/sargam/?backend=<your-backend-url>` — whoever opens that link is connected with zero setup (persisted in their browser; overridable/clearable in the Lyrics panel).
   Note: a public backend URL lets anyone who knows it fetch lyrics/search/audio streams (no keys — low risk), so keep the URL unlisted, or put the host behind its own auth if you share it widely.
 
+## Google Ads (AdSense)
+
+The site has built-in **Google AdSense** support. It is **off until a publisher ID is configured** — with empty values the build emits no AdSense script, no ad boxes and no `ads.txt`, and the studio looks exactly as before.
+
+**Turn ads on**
+
+1. In your AdSense account (adsense.google.com), add the site `sargam-lyric-film.vercel.app` and complete verification/review.
+2. Create responsive display ad units (Ads → By ad unit → Display ads → Responsive) and copy each unit's `data-ad-slot` ID. You need a publisher ID (`ca-pub-…`) and optionally up to two slot IDs.
+3. Put them in **`ads.config.json`** (tracked in git, rebuild + redeploy), or set the Vercel project env vars and redeploy:
+
+   | `ads.config.json` key | Env var | Where the ad appears |
+   |---|---|---|
+   | `adsenseClient` | `ADSENSE_CLIENT` | Publisher ID (`ca-pub-…`) — required to enable anything |
+   | `slotLibrary` | `ADSENSE_SLOT_LIBRARY` | Bottom of the Library sidebar (`#adSlotLibrary`) |
+   | `slotStudio` | `ADSENSE_SLOT_STUDIO` | Bottom of the Studio inspector (`#adSlotStudio`) |
+
+   ```powershell
+   # option A — edit ads.config.json, then:
+   node build.mjs
+   npx vercel deploy --prod --yes --project sargam-lyric-film
+
+   # option B — env vars at build/deploy time (override ads.config.json)
+   $env:ADSENSE_CLIENT='ca-pub-1234567890123456'; $env:ADSENSE_SLOT_LIBRARY='1111111111'; $env:ADSENSE_SLOT_STUDIO='2222222222'
+   node build.mjs
+   ```
+
+**How it works**
+
+- `build.mjs` validates the IDs, emits the AdSense loader + `google-adsense-account` meta tag in `<head>`, bakes `window.SARGAM_ADS` into the app, and writes **`public/ads.txt`** (`google.com, pub-…, DIRECT, f08c47fec0942fa0`) when a client ID is configured. Delete/clear the config and rebuild to remove `ads.txt` and all ads.
+- `src/app/10-ads.js` fills the `<ins class="adsbygoogle">` units with the configured client/slot IDs and **only calls `adsbygoogle.push({})` once a slot is actually on screen** (IntersectionObserver). On narrow screens the sidebars are slide-in drawers, so their ads are requested only when the drawer is opened — avoiding zero-width ad errors.
+- The loader in `<head>` also enables **AdSense Auto ads** if you switch them on in your AdSense account (Auto ads can place additional units itself; the two manual slots above are the predictable placements).
+- **Consent / policy**: configure Google's consent message (Privacy & messaging → GDPR) in AdSense for EEA/UK visitors, and register **`ads.txt`** (it is served at `https://sargam-lyric-film.vercel.app/ads.txt` once enabled). The site ships a privacy policy at `/privacy` (linked from the Help modal) that covers on-device audio, the shared backend, local storage and Google advertising. Ads never overlay the studio and never block playback/export; ad blockers simply leave the reserved slot blank.
+
 ## Quick start
 
-1. Double-click **`index.html`** (Chrome or Edge recommended for video export).
+1. Open **<https://sargam-lyric-film.vercel.app/>** — or double-click **`index.html`** offline (Chrome or Edge recommended for video export).
 2. Pick one of the five built-in demos, or drop in your own audio file (MP3/WAV/OGG/M4A).
 3. Choose a palette, edit lyrics/translations, then press **Render Video** (top right) to download the lyric film as a video file.
 
@@ -132,11 +166,11 @@ The single-file build inlines every module, stylesheet and font. Requires Node 1
 
 ```powershell
 cd sargam
-node build.mjs            # writes ..\sargam.html and .\index.html
+node build.mjs            # writes ..\sargam.html, .\index.html, .\privacy.html and the static site in .\public\
 node tools/check-build.js # syntax-checks the inlined script
 ```
 
-`build.mjs` is portable: it builds relative to its own folder and writes `sargam.html` next to that folder (override with the `SARGAM_OUT` environment variable).
+`build.mjs` is portable: it builds relative to its own folder and writes `sargam.html` next to that folder (override with the `SARGAM_OUT` environment variable). It always regenerates **`public/`** (the Vercel `outputDirectory`): `index.html`, `privacy.html`, `robots.txt`, `sitemap.xml`, and `ads.txt` when AdSense is configured. `public/` and `.vercel/` are git-ignored.
 
 ## Tests
 
@@ -172,12 +206,17 @@ Browser regression scenarios live in `tools/` and drive a headless Chrome over C
 ```
 sargam/
   index.html            # built single-file app (also at ..\sargam.html)
-  build.mjs             # single-file build script
+  privacy.html          # built privacy policy (generated from src/privacy.html)
+  vercel.json           # Vercel static-site config (build → public/)
+  ads.config.json       # Google AdSense IDs (empty = ads off)
+  build.mjs             # single-file + static-site build script
   backend/              # YouTube Music backend: edge/handler.js (shipped, Cloudflare Worker + Supabase wrapper), worker/, python server.py (local/self-host)
   supabase/functions/   # Supabase Edge Function wrapper for the shared edge handler
   src/
     index.template.html
-    styles*.css
+    privacy.html        # privacy policy source
+    static/             # robots.txt, sitemap.xml copied into public/
+    styles*.css         # incl. styles-ads.css (ad slots, hidden until configured)
     palettes.js         # 88 palettes
     language-engine.js  # script detection, romanization, translation helpers
     audio-analysis.js   # tempo, key, sections, energy, mood
@@ -189,6 +228,7 @@ sargam/
     demo-synth.js       # in-browser audio synthesis for the demos
     film-renderer.js    # canvas lyric-film renderer + camera keyframes
     app/01-core.js … 08-boot.js
+    app/10-ads.js       # optional Google AdSense slots (lazy, only when configured)
   assets/fonts/         # woff2 fonts (inlined at build time)
   tests/                # dependency-free Node contract tests
   tools/                # CDP scenarios, audits, reports

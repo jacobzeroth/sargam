@@ -5,7 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sargam — Lyric Film Studio</title>
 <meta name="description" content="Sargam turns Tamil, English, Hindi, Urdu and Punjabi songs into stunning lyric videos. On-device audio analysis, 88 curated color palettes, and one-click film export.">
+<link rel="canonical" href="https://sargam-lyric-film.vercel.app/">
+<meta property="og:title" content="Sargam — Lyric Film Studio">
+<meta property="og:description" content="Turn any song into a word-timed lyric video. 5 languages, 88 palettes, on-device rendering — free in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sargam">
+<meta property="og:url" content="https://sargam-lyric-film.vercel.app/">
+<meta property="og:image" content="https://sargam-lyric-film.vercel.app/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://sargam-lyric-film.vercel.app/og.jpg">
 <meta name="theme-color" content="#0B0907">
+<!--__ADSENSE_HEAD__-->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B0907'/%3E%3Ccircle cx='32' cy='39' r='6' fill='%23E9B872'/%3E%3Cpath d='M19 33a15 15 0 0 1 26 0M12 27a24 24 0 0 1 40 0' fill='none' stroke='%23E9B872' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M32 11c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z' fill='%23E9B872'/%3E%3C/svg%3E">
 <style>/*__FONTS__*/</style>
 <style>/*__STYLES__*/</style>
@@ -135,6 +147,10 @@
       <div id="playlistList"></div>
       <div id="playlistDetail" hidden></div>
     </section>
+    <div class="ad-slot" id="adSlotLibrary" hidden aria-label="Advertisement">
+      <span class="ad-label">Advertisement</span>
+      <ins class="adsbygoogle" id="adUnitLibrary" style="display:block" data-ad-client="" data-ad-slot="" data-ad-format="auto" data-full-width-responsive="true"></ins>
+    </div>
     <div class="library-foot">
       <span class="foot-icon"><svg><use href="#i-lock"/></svg></span>
       <span>Private by design. Every note is analysed on this device.</span>
@@ -357,6 +373,10 @@
       </section>
 
     </div>
+    <div class="ad-slot" id="adSlotStudio" hidden aria-label="Advertisement">
+      <span class="ad-label">Advertisement</span>
+      <ins class="adsbygoogle" id="adUnitStudio" style="display:block" data-ad-client="" data-ad-slot="" data-ad-format="auto" data-full-width-responsive="true"></ins>
+    </div>
   </aside>
 </main>
 
@@ -493,8 +513,8 @@
           <p>Hit <b>Render Video</b> (top right) to export 16:9, 9:16 or 1:1 video at 720p/1080p with the song's audio, animated cover, karaoke lyrics and translations. Rendering happens live in your browser — keep the tab visible. Chrome or Edge recommended.</p>
         </section>
         <section class="help-card">
-          <h3><svg><use href="#i-lock"/></svg>Private by architecture</h3>
-          <p>There is no server, no upload and no tracking. Audio analysis, language detection, synthesis, rendering and downloads all happen in this single file. Your music stays on your machine.</p>
+          <h3><svg><use href="#i-lock"/></svg>Private by design</h3>
+          <p>Your audio is analysed, rendered and downloaded on this device — it is never uploaded. Search and lyric lookups send only a search phrase or a title, artist and duration to Sargam's shared backend; audio streams only when you press Play on a search result. Sargam is free to use and supported by ads served by Google.</p>
         </section>
       </div>
       <div class="shortcuts-card">
@@ -516,12 +536,14 @@
         <span class="strip-label">Polyglot ears</span>
         <span class="lang-pill">தமிழ் Tamil</span><span class="lang-pill">English</span><span class="lang-pill">हिन्दी Hindi</span><span class="lang-pill">اردو Urdu</span><span class="lang-pill">ਪੰਜਾਬੀ Punjabi</span><span class="lang-pill">سنڌي Sindhi</span><span class="lang-pill">پښتو Pashto</span><span class="lang-pill">मराठी Marathi</span><span class="lang-pill">বাংলা Bengali</span><span class="lang-pill">తెలుగు Telugu</span><span class="lang-pill">ಕನ್ನಡ Kannada</span><span class="lang-pill">മലയാളം Malayalam</span><span class="lang-pill">ગુજરાતી Gujarati</span><span class="lang-pill">नेपाली Nepali</span><span class="lang-pill">العربية Arabic</span>
       </div>
+      <p class="help-legal">Free to use, supported by ads · <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
     </div>
   </div>
 </div>
 
 <div class="toast-host" id="toastHost" aria-live="polite" aria-atomic="false"></div>
 
-<script>/*__MODULES__*/</script>
+<script>window.SARGAM_ADS = /*__ADS_CONFIG__*/null;
+/*__MODULES__*/</script>
 </body>
 </html>

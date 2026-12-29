@@ -12,3 +12,7 @@ __pycache__/
 *.pyc
 .venv/
 backend/worker/.wrangler/
+
+# Vercel build output & CLI state
+public/
+.vercel/

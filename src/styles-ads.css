@@ -1,0 +1,11 @@
+/* ═══ Ads — Google AdSense slots (hidden unless configured at build time) ═══ */
+.ad-slot { flex-shrink: 0; padding: 8px 10px 10px; border-top: 1px solid var(--line); background: rgba(0, 0, 0, .10); }
+body.is-light .ad-slot { background: rgba(40, 28, 16, .035); }
+.ad-slot[hidden] { display: none !important; }
+.ad-label { display: block; margin: 0 0 6px 2px; font-size: 8px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); opacity: .7; }
+.ad-slot .adsbygoogle { display: block; width: 100%; min-height: 60px; }
+
+/* Privacy link in the help modal */
+.help-legal { margin: 2px 0 0; font-size: 11px; line-height: 1.6; color: var(--muted); text-align: center; }
+.help-legal a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.help-legal a:hover { color: var(--highlight); }
