@@ -184,13 +184,17 @@ function build() {
     fs.unlinkSync(adsTxt);
   }
 
-  // robots.txt, sitemap.xml, social preview image, ...
+  // robots.txt, sitemap.xml, social preview image, PWA files (manifest, sw.js, icons/, .well-known/)
   const staticCount = copyDirFiles(STATIC_DIR, PUBLIC_DIR);
+  // GitHub Pages serves the repo root, so mirror the same static files there too.
+  // The manifest, service worker and links use relative URLs, so they work under /sargam/.
+  const rootStaticCount = copyDirFiles(STATIC_DIR, ROOT);
 
   const kb = (html.length / 1024).toFixed(1);
   console.log(`✓ Built ${kb} KB → ${OUT_DIR}`);
   if (rootCopy) console.log(`✓ Copied to ${OUT_ROOT}`);
   console.log(`✓ Static site → ${PUBLIC_DIR}${staticCount ? ` (+${staticCount} static files)` : ''}`);
+  console.log(`✓ Mirrored ${rootStaticCount} static files → ${ROOT} (GitHub Pages mirror)`);
   console.log(ads.adsenseClient
     ? `✓ Google Ads: ${ads.adsenseClient} (library slot: ${ads.slotLibrary || 'unset'}, studio slot: ${ads.slotStudio || 'unset'})`
     : '• Google Ads: off (set adsenseClient in ads.config.json or ADSENSE_CLIENT to enable)');

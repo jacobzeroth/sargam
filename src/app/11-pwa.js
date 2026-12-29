@@ -1,8 +1,8 @@
-/* ═══ 11 · PWA — register the offline-shell service worker (hosted site only) ═══
-   On the Vercel deployment (and any host serving /sw.js at the root) this caches
-   the app shell so the installed Android app opens online or offline. On
-   file://, GitHub Pages sub-path mirrors and test servers the registration
-   simply fails silently — no effect on the studio. */
+/* ═══ 11 · PWA — register the offline-shell service worker (hosted HTTPS only) ═══
+   On Vercel and the GitHub Pages mirror (/sargam/) this caches the app shell so
+   the installed app opens online or offline; sw.js resolves its paths against
+   the registration scope. On file://, plain-HTTP test servers or frames the
+   registration is skipped/fails silently — no effect on the studio. */
 (function (global) {
   'use strict';
   if (typeof navigator === 'undefined' || !navigator.serviceWorker) return;
